@@ -21,3 +21,9 @@
 - **Agent / Tâche** : Vérification post-déploiement initial
 - **Constat** : `curl.exe -sL https://nuitdelinfo.babycrash.fr/api/health` et `curl.exe -sI https://nuitdelinfo.babycrash.fr/` ont répondu `200 OK` sans blocage WAF/Bot Fight Mode.
 - **Impact** : Si l'équipe choisit un défi CLI (`curl`), les requêtes HTTP en ligne de commande passent la couche Cloudflare par défaut.
+
+### [2026-12-02] — Protection de `main`, templates GitHub et `typecheck`
+- **Date** : 2026-12-02
+- **Agent / Tâche** : Configuration Git/GitHub & filet de sécurité CI
+- **Constat** : Ajout de `typescript` + `vue-tsc` (`npm run typecheck` validé en local avec code `0`), templates `.github/` (`PULL_REQUEST_TEMPLATE.md`, `ISSUE_TEMPLATE/{defi,bug}.yml`, `CODEOWNERS`), `CONTRIBUTING.md`, `delete_branch_on_merge: true`, et protection de `main` (PR + `1` review + check `Build & Check (Nuxt 4)`, `enforce_admins: false`).
+- **Impact** : Les agents IA et devs sont protégés contre les erreurs de typage et les pushs accidentels sur `main`, tout en gardant un déblocage admin possible la nuit.

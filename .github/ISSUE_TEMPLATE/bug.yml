@@ -1,0 +1,19 @@
+name: Bug (Prod / Preview)
+description: Signaler un bug sur l'application ou le déploiement
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: URL concernée
+      placeholder: "https://nuitdelinfo.babycrash.fr/..."
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Que se passe-t-il ?
+      placeholder: "Erreur console, crash SSR, 500..."
+    validations:
+      required: true

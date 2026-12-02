@@ -20,6 +20,7 @@
 | Composant | Version / Config | Source |
 |---|---|---|
 | Framework | Nuxt `^4.7.1` (structure `app/`), Vue `^3.5.46`, Vue Router `^5.5.3` | `package.json` |
+| Typage | `typescript`, `vue-tsc` (`npm run typecheck`) | `package.json` |
 | Serveur / Preset | Nitro (`cloudflare_module`, `deployConfig: true`, `nodeCompat: true`) | `nuxt.config.ts` |
 | Déploiement | Cloudflare Workers via `wrangler ^4.0.0` (`compatibility_date: 2026-12-02`) | `wrangler.jsonc`, `package.json` |
 | Override npm | `rollup: "4.69.2"` (contournement 404 npm sur `rollup@4.69.3`) | `package.json` |
@@ -60,6 +61,7 @@ NuitInfo2026/
 | Installer les dépendances | `npm install` (ou `npm ci` en CI) | Lance `nuxt prepare` via `postinstall` |
 | Serveur de dev local | `npm run dev` | `http://localhost:3000` |
 | Build production | `npm run build` | Génère `.output/` + `.wrangler/deploy/config.json` |
+| Vérification types | `npm run typecheck` | `nuxt typecheck` (`vue-tsc`) |
 | Preview locale Workers | `npm run preview` | `npm run build && wrangler dev` |
 | Déploiement manuel | `npm run deploy` | `npm run build && wrangler deploy` |
 | Types Cloudflare bindings | `npm run cf-typegen` | `wrangler types` |

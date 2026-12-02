@@ -6,6 +6,7 @@
     "build": "nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
+    "typecheck": "nuxt typecheck",
     "preview": "npm run build && wrangler dev",
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
@@ -17,6 +18,8 @@
     "vue-router": "^5.5.3"
   },
   "devDependencies": {
+    "typescript": "^6.0.3",
+    "vue-tsc": "^3.3.14",
     "wrangler": "^4.0.0"
   },
   "overrides": {

@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Site en production
+    url: https://nuitdelinfo.babycrash.fr
+    about: Vérifier l'application déployée en ligne

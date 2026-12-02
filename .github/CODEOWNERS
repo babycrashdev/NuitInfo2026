@@ -1,0 +1,6 @@
+# Fichiers critiques (infra, CI/CD, config Nuxt/Cloudflare, layout global)
+/.github/ @babycrashdev
+/nuxt.config.ts @babycrashdev
+/wrangler.jsonc @babycrashdev
+/package.json @babycrashdev
+/app/layouts/ @babycrashdev

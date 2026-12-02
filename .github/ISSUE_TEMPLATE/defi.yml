@@ -1,0 +1,32 @@
+name: Nouveau Défi (Nuit de l'Info)
+description: Ouvrir et assigner un défi pour la Nuit de l'Info 2026
+title: "[Défi] "
+labels: ["defi"]
+body:
+  - type: input
+    id: challenge_name
+    attributes:
+      label: Nom du défi / partenaire
+      placeholder: "Ex: Casse-briques du site web"
+    validations:
+      required: true
+  - type: input
+    id: slug
+    attributes:
+      label: Route prévue
+      placeholder: "Ex: /defis/casse-briques"
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Critères d'évaluation & contraintes
+      placeholder: "Coller les points clés du sujet du défi..."
+    validations:
+      required: true
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Suivi
+      options:
+        - label: Page créée depuis `templates/defi-template.vue`
+        - label: Ajouté dans `app/utils/challenges.ts`
+        - label: Testé en preview (`test_*`) ou en local
