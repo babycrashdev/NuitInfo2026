@@ -2,7 +2,9 @@ name: CI / Deploy
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - 'test_*'
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -36,7 +38,7 @@ jobs:
         run: npm run build
 
   deploy:
-    name: Deploy to Cloudflare Workers
+    name: Deploy Production (Cloudflare Workers)
     needs: [check]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -63,3 +65,61 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
+
+  deploy-preview:
+    name: Deploy Preview (test_* branch)
+    needs: [check]
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'test_')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute preview slug & domain
+        id: slug
+        shell: bash
+        run: |
+          SLUG=$(echo "${{ github.ref_name }}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-40)
+          echo "slug=${SLUG}" >> "$GITHUB_OUTPUT"
+          echo "worker_name=nuit-info-2026-${SLUG}" >> "$GITHUB_OUTPUT"
+          echo "domain=${SLUG}-nuitdelinfo.babycrash.fr" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Patch wrangler.jsonc for preview environment
+        env:
+          WORKER_NAME: ${{ steps.slug.outputs.worker_name }}
+          PREVIEW_DOMAIN: ${{ steps.slug.outputs.domain }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("wrangler.jsonc", "utf8"));
+            cfg.name = process.env.WORKER_NAME;
+            cfg.routes = [{ pattern: process.env.PREVIEW_DOMAIN, custom_domain: true }];
+            fs.writeFileSync("wrangler.jsonc", JSON.stringify(cfg, null, 2));
+          '
+
+      - name: Build preview (Cloudflare Workers)
+        run: npm run build
+
+      - name: Deploy preview to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+
+      - name: Publish preview URL summary
+        run: |
+          echo "### Preview déployée" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Branche : \`${{ github.ref_name }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Worker : \`${{ steps.slug.outputs.worker_name }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- URL : https://${{ steps.slug.outputs.domain }}" >> "$GITHUB_STEP_SUMMARY"

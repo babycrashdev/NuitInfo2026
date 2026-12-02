@@ -1,0 +1,36 @@
+name: Cleanup Preview Worker
+
+on:
+  delete:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup-preview:
+    name: Delete Preview Worker (test_* branch)
+    if: github.event.ref_type == 'branch' && startsWith(github.event.ref, 'test_')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Compute preview worker name
+        id: slug
+        shell: bash
+        run: |
+          SLUG=$(echo "${{ github.event.ref }}" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g; s/--*/-/g; s/^-//; s/-$//' | cut -c1-40)
+          echo "worker_name=nuit-info-2026-${SLUG}" >> "$GITHUB_OUTPUT"
+          echo "domain=${SLUG}-nuitdelinfo.babycrash.fr" >> "$GITHUB_OUTPUT"
+
+      - name: Delete Cloudflare Worker
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: delete ${{ steps.slug.outputs.worker_name }} --force
+
+      - name: Summary
+        run: |
+          echo "### Preview supprimée" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Branche supprimée : \`${{ github.event.ref }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Worker supprimé : \`${{ steps.slug.outputs.worker_name }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Domaine libéré : \`${{ steps.slug.outputs.domain }}\`" >> "$GITHUB_STEP_SUMMARY"
