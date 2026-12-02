@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nuit-info-2026",
+  "compatibility_date": "2026-12-02",
+  "observability": {
+    "enabled": true
+  },
+  "routes": [
+    {
+      "pattern": "nuitdelinfo.babycrash.fr",
+      "custom_domain": true
+    }
+  ]
+}
