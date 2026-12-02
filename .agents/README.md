@@ -31,7 +31,7 @@ Avant toute exploration du code, modification ou déploiement, consulter dans l'
 
 | Fichier | Rôle |
 |---|---|
-| [README.md](file:///d:/Documents/Cours-M2-INFO/NuitInfo2026/.agents/README.md) | Protocole obligatoire, règles anti-crash Nuxt/Workers et conventions d'équipe. |
-| [project_context.md](file:///d:/Documents/Cours-M2-INFO/NuitInfo2026/.agents/project_context.md) | Fiche technique vérifiée : stack, arborescence, commandes, CI/CD, URLs prod/preview. |
-| [defis_tracker.md](file:///d:/Documents/Cours-M2-INFO/NuitInfo2026/.agents/defis_tracker.md) | Tableau de suivi du sujet national et des défis (responsable, branche, statut). |
-| [agent_notes.md](file:///d:/Documents/Cours-M2-INFO/NuitInfo2026/.agents/agent_notes.md) | Journal chronologique des pièges techniques et décisions d'architecture. |
+| [README.md](https://github.com/babycrashdev/NuitInfo2026/blob/main/.agents/README.md) | Protocole obligatoire, règles anti-crash Nuxt/Workers et conventions d'équipe. |
+| [project_context.md](https://github.com/babycrashdev/NuitInfo2026/blob/main/.agents/project_context.md) | Fiche technique vérifiée : stack, arborescence, commandes, CI/CD, URLs prod/preview. |
+| [defis_tracker.md](https://github.com/babycrashdev/NuitInfo2026/blob/main/.agents/defis_tracker.md) | Tableau de suivi du sujet national et des défis (responsable, branche, statut). |
+| [agent_notes.md](https://github.com/babycrashdev/NuitInfo2026/blob/main/.agents/agent_notes.md) | Journal chronologique des pièges techniques et décisions d'architecture. |
