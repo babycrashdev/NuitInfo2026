@@ -289,6 +289,7 @@ a {
 /* ZONE DE CONTENU À DROITE DU BANDEAU */
 .main-wrapper {
   flex: 1;
+  min-width: 0; /* empêche un tableau large de pousser la page hors écran */
   margin-left: var(--sidebar-width);
   min-height: 100vh;
 }

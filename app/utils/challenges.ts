@@ -19,4 +19,11 @@ export const CHALLENGES: ChallengeMeta[] = [
     author: 'Équipe Prépa',
     status: 'done',
   },
+  {
+    slug: 'data-detective',
+    title: 'Data Detective (BGH)',
+    description: 'Peut-on faire confiance au « 100 % de citoyens heureux » de la SALLE-02 ? Source, rejeu des anomalies (manquants, doublons, incohérents) et décision tracée.',
+    author: 'Équipe',
+    status: 'done',
+  },
 ]

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { chargerJournal, formatTaux, statutPublication } from '~/utils/serenite-audit'
 
 const { data: health, pending } = await useFetch('/api/health')
 
@@ -26,7 +27,9 @@ const achievements = [
     award: 'MÉDAILLE D’OR DE LA SANTÉ MENTALE 2042',
     description:
       'Pourquoi souffrir d’anxiété climatique ou de doutes existentiels quand un simple micro-courant cortical remplace vos émotions négatives par une gratitude permanente envers votre employeur ? Avec l’abonnement Sérénité+ (dès 149 €/mois, saisie automatique sur salaire), 100 % des citoyens déclarent être « extrêmement heureux ».',
-    propagandaMetric: '0 GRÈVE RECENSÉE DEPUIS 4 ANS'
+    propagandaMetric: '100% DE CITOYENS « EXTRÊMEMENT HEUREUX »',
+    // Chiffre contrôlé par le défi Data Detective (BGH) : /defis/data-detective
+    audit: true
   },
   {
     slug: 'ecopur-biocycle',
@@ -120,13 +123,34 @@ const handleKeydown = (e: KeyboardEvent) => {
   }
 }
 
+// Défi Data Detective : statut du chiffre de la SALLE-02 après décisions de l'auditeur
+const audit = ref<ReturnType<typeof statutPublication> | null>(null)
+const auditStamp = computed(() => {
+  const a = audit.value
+  if (!a || a.etat === 'officiel') return null
+  if (a.etat === 'conteste') return { cls: 'stamp-conteste', text: '⚠ CHIFFRE CONTESTÉ — À VÉRIFIER' }
+  if (a.etat === 'corrige') return { cls: 'stamp-corrige', text: `CORRIGÉ PAR AUDIT : ${formatTaux(a.taux)}` }
+  return { cls: 'stamp-partiel', text: `CORRIGÉ PARTIELLEMENT : ${formatTaux(a.taux)}` }
+})
+
 const currentItemIndex = computed(() => {
   if (activeSlideIndex.value === 0 || achievements.length === 0) return -1
   return (activeSlideIndex.value - 1) % achievements.length
 })
 
+const route = useRoute()
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
+  audit.value = statutPublication(chargerJournal())
+  // Lien profond /defis?salle=N (retour depuis la page Data Detective)
+  const salle = Number(route.query.salle)
+  if (Number.isInteger(salle) && salle >= 1 && salle <= achievements.length) {
+    requestAnimationFrame(() => {
+      const el = scrollContainer.value
+      if (el) el.scrollTo({ top: salle * el.clientHeight, behavior: 'instant' as ScrollBehavior })
+    })
+  }
 })
 
 onUnmounted(() => {
@@ -246,9 +270,17 @@ onUnmounted(() => {
             </p>
 
             <div class="card-footer-bar">
-              <div class="metric-pill">
-                <span class="metric-dot"></span>
-                <span>{{ item.propagandaMetric }}</span>
+              <div class="metric-group">
+                <div class="metric-pill" :class="{ 'is-audited': item.audit && auditStamp }">
+                  <span class="metric-dot"></span>
+                  <span>{{ item.propagandaMetric }}</span>
+                </div>
+                <span v-if="item.audit && auditStamp" class="audit-stamp" :class="auditStamp.cls">
+                  {{ auditStamp.text }}
+                </span>
+                <NuxtLink v-if="item.audit" to="/defis/data-detective" class="audit-btn">
+                  [?] VÉRIFIER CE CHIFFRE
+                </NuxtLink>
               </div>
 
               <button class="next-hint-btn" @click="scrollToSlide(index + 2)">
@@ -727,6 +759,52 @@ onUnmounted(() => {
   font-family: 'Press Start 2P', monospace;
   font-size: 0.58rem;
   color: var(--neon-cyan);
+}
+
+.metric-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.metric-pill.is-audited span:last-child {
+  text-decoration: line-through;
+  text-decoration-color: var(--neon-pink);
+  text-decoration-thickness: 2px;
+}
+
+.audit-stamp {
+  padding: 0.5rem 0.7rem;
+  border: 3px solid currentColor;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+  transform: rotate(-3deg);
+  background: #070811;
+}
+
+.stamp-corrige { color: var(--neon-cyan); }
+.stamp-partiel { color: #7dd3fc; }
+.stamp-conteste { color: var(--neon-yellow); animation: stampBlink 0.8s steps(2) infinite; }
+
+@keyframes stampBlink { 50% { opacity: 0.35; } }
+
+.audit-btn {
+  padding: 0.6rem 0.8rem;
+  background: var(--neon-yellow);
+  border: 3px solid #000;
+  box-shadow: 4px 4px 0 #000;
+  color: #070811;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+  text-decoration: none;
+  transition: all 0.1s steps(2);
+}
+
+.audit-btn:hover {
+  background: var(--neon-cyan);
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 #000;
 }
 
 .metric-dot {

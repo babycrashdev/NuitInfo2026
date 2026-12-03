@@ -27,3 +27,9 @@
 - **Agent / Tâche** : Configuration Git/GitHub & filet de sécurité CI
 - **Constat** : Ajout de `typescript` + `vue-tsc` (`npm run typecheck` validé en local avec code `0`), templates `.github/` (`PULL_REQUEST_TEMPLATE.md`, `ISSUE_TEMPLATE/{defi,bug}.yml`, `CODEOWNERS`), `CONTRIBUTING.md`, `delete_branch_on_merge: true`, et protection de `main` (PR + `1` review + check `Build & Check (Nuxt 4)`, `enforce_admins: false`).
 - **Impact** : Les agents IA et devs sont protégés contre les erreurs de typage et les pushs accidentels sur `main`, tout en gardant un déblocage admin possible la nuit.
+
+### [2026-12-03] — Routage `/defis/*` cassé par `pages/defis.vue` + défi Data Detective
+- **Date** : 2026-12-03
+- **Agent / Tâche** : Défi « Data Detective » (BGH)
+- **Constat** : `app/pages/defis.vue` coexistant avec `app/pages/defis/` en faisait une route parente sans `<NuxtPage />` : toute URL `/defis/<slug>` (y compris `/defis/exemple`) affichait le musée. Correctif : `git mv app/pages/defis.vue app/pages/defis/index.vue`. Autre correctif : `min-width: 0` sur `.main-wrapper` (`app/layouts/default.vue`), sinon un tableau large poussait toute la page hors écran (flex item `min-width: auto`).
+- **Impact** : Ne jamais recréer `app/pages/defis.vue`. Data Detective : logique pure dans `app/utils/serenite-audit.ts` (anomalies détectées, pas codées en dur), journal des décisions en `localStorage` (clé `bgh-audit:salle-02:v1`) lu aussi par le musée (`app/pages/defis/index.vue`) pour tamponner le chiffre de la SALLE-02. Rejeu direct : `/defis/data-detective?cas=tous` (ou `manquant|doublon|incoherent`). Pas de binding KV : journal par navigateur, export JSON disponible.
