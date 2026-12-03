@@ -1,177 +1,525 @@
 <script setup lang="ts">
-import { CHALLENGES } from '~/utils/challenges'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 
-const { data: health, pending } = await useFetch('/api/health')
+const aiQuestion = "BONJOUR INCONNU, QUE DÉSIREZ-VOUS SAVOIR ?"
+const targetText = "Je souhaite me téléporter 20 ans dans le futur et voir les innovations de demain..."
+
+const displayedText = ref('')
+const currentIndex = ref(0)
+const isTeleporting = ref(false)
+const isReadyToLaunch = ref(false)
+const isBoosted = ref(false)
+
+let autoTypeTimer: ReturnType<typeof setInterval> | null = null
+let boostTimeout: ReturnType<typeof setTimeout> | null = null
+
+const progress = computed(() => Math.round((currentIndex.value / targetText.length) * 100))
+
+// Ajoute N caractères d'un coup et déclenche la téléportation à 100%
+const advanceText = (step = 1) => {
+  if (currentIndex.value >= targetText.length || isTeleporting.value) return
+
+  const nextIndex = Math.min(currentIndex.value + step, targetText.length)
+  displayedText.value = targetText.slice(0, nextIndex)
+  currentIndex.value = nextIndex
+
+  if (currentIndex.value >= targetText.length) {
+    stopAutoTyping()
+    isReadyToLaunch.value = true
+    setTimeout(() => {
+      triggerTeleportation()
+    }, 650)
+  }
+}
+
+const startAutoTyping = () => {
+  stopAutoTyping()
+  // Rythme automatique naturel (1 caractère toutes les 65ms)
+  autoTypeTimer = setInterval(() => {
+    advanceText(1)
+  }, 65)
+}
+
+const stopAutoTyping = () => {
+  if (autoTypeTimer) {
+    clearInterval(autoTypeTimer)
+    autoTypeTimer = null
+  }
+}
+
+const handleKeydown = (e: KeyboardEvent) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || isTeleporting.value) return
+
+  // Permet de lancer immédiatement avec Entrée ou Espace si terminé
+  if ((e.key === 'Enter' || e.key === ' ') && isReadyToLaunch.value) {
+    e.preventDefault()
+    triggerTeleportation()
+    return
+  }
+
+  // Touches standard : accélère fortement la saisie (4 caractères par frappe)
+  if (e.key.length !== 1) return
+
+  e.preventDefault()
+
+  isBoosted.value = true
+  if (boostTimeout) clearTimeout(boostTimeout)
+  boostTimeout = setTimeout(() => {
+    isBoosted.value = false
+  }, 180)
+
+  advanceText(4)
+}
+
+const triggerTeleportation = () => {
+  if (isTeleporting.value) return
+  stopAutoTyping()
+  isTeleporting.value = true
+
+  setTimeout(() => {
+    navigateTo('/defis')
+  }, 850)
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown)
+  // Petit délai initial avant le démarrage automatique
+  setTimeout(() => {
+    startAutoTyping()
+  }, 350)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+  stopAutoTyping()
+  if (boostTimeout) clearTimeout(boostTimeout)
+})
 </script>
 
 <template>
-  <div class="home">
-    <section class="hero">
-      <div class="badge">Infrastructure prête • Déploiement auto sur main</div>
-      <h1>Nuit de l'Info 2026</h1>
-      <p class="subtitle">
-        Page d'accueil temporaire en attendant le sujet national.
-        Le socle Nuxt + Nitro + Cloudflare Workers est en ligne sur
-        <code>nuitdelinfo.babycrash.fr</code>.
-      </p>
+  <div 
+    class="intro-overlay" 
+    :class="{ 'teleport-active': isTeleporting }"
+  >
+    <!-- Grille pixel cybernétique & Scanlines CRT -->
+    <div class="background-grid"></div>
+    <div class="crt-scanlines"></div>
+    
+    <!-- Halo lumineux pixelisé derrière le terminal -->
+    <div 
+      class="ambient-glow" 
+      :class="{ 'pulse': isBoosted, 'charged': isReadyToLaunch }"
+    ></div>
 
-      <div class="status-card">
-        <div>
-          <span class="status-label">API Nitro / Workers :</span>
-          <span v-if="pending" class="status-pill">Vérification...</span>
-          <span v-else-if="health?.status === 'ok'" class="status-pill ok">
-            En ligne ({{ health.timestamp }})
+    <div class="content-wrapper">
+      <!-- Badge IA rétro-futuriste -->
+      <div class="ai-badge">
+        <span class="ai-dot"></span>
+        <span>SYS.TEMPOREL // v20.46 PRÊT</span>
+      </div>
+
+      <!-- Question de l'IA -->
+      <h1 class="ai-prompt">
+        {{ aiQuestion }}
+      </h1>
+
+      <!-- Boîte de saisie Terminal Pixel Art -->
+      <div 
+        class="fake-input-box"
+        :class="{ 
+          'is-boosted': isBoosted,
+          'is-complete': isReadyToLaunch 
+        }"
+        @click="isReadyToLaunch ? triggerTeleportation() : advanceText(5)"
+      >
+        <span class="corner tl"></span>
+        <span class="corner tr"></span>
+        <span class="corner bl"></span>
+        <span class="corner br"></span>
+
+        <div class="terminal-header">
+          <span>
+            &gt; {{ isBoosted ? 'OVERCLOCK_ACTIVE [x4]' : 'AUTO_STREAM.EXE' }}
           </span>
-          <span v-else class="status-pill err">Hors ligne</span>
+          <span>{{ progress }}%</span>
+        </div>
+
+        <p class="typed-text">
+          <span class="active-chars">{{ displayedText }}</span>
+          <span class="cursor" :class="{ 'fast-blink': isReadyToLaunch || isBoosted }"></span>
+        </p>
+
+        <!-- Barre de progression segmentée -->
+        <div class="progress-track">
+          <div 
+            class="progress-fill" 
+            :class="{ 'boost-fill': isBoosted }"
+            :style="{ width: `${progress}%` }"
+          ></div>
         </div>
       </div>
-    </section>
 
-    <section class="section">
-      <h2>Défis de l'équipe</h2>
-      <p class="muted">
-        Chaque défi vit dans sa propre page sous <code>app/pages/defis/</code> pour éviter les conflits Git.
-      </p>
-
-      <div class="grid">
-        <NuxtLink
-          v-for="challenge in CHALLENGES"
-          :key="challenge.slug"
-          :to="`/defis/${challenge.slug}`"
-          class="card"
-        >
-          <div class="card-head">
-            <h3>{{ challenge.title }}</h3>
-            <span class="tag">{{ challenge.status }}</span>
-          </div>
-          <p class="muted">{{ challenge.description }}</p>
-        </NuxtLink>
+      <!-- Statut dynamique -->
+      <div class="status-container">
+        <p v-if="!isReadyToLaunch" class="speed-hint">
+          [ TAPEZ SUR VOTRE CLAVIER POUR ACCÉLÉRER LA TRANSMISSION ]
+        </p>
+        <p v-else class="status-hint visible">
+          &gt;&gt; DESTINATION VERROUILLÉE : <strong>+20 ANS [2046]</strong> — WARP EN COURS...
+        </p>
       </div>
-    </section>
+    </div>
+
+    <!-- Rideaux CRT de transition vers /defis -->
+    <div class="crt-shutter-top"></div>
+    <div class="crt-shutter-bottom"></div>
+    <div class="crt-beam"></div>
   </div>
 </template>
 
 <style scoped>
-.hero {
-  padding: 2rem;
-  border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+.intro-overlay {
+  --bg-dark: #070811;
+  --panel-bg: #0f1224;
+  --neon-cyan: #00f5d4;
+  --neon-pink: #ff2a85;
+  --neon-yellow: #fee440;
+  --text-main: #e2e8f0;
+  --text-muted: #7dd3fc;
+
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: 'VT323', monospace;
+  -webkit-font-smoothing: none;
+  user-select: none;
 }
 
-.badge {
-  display: inline-block;
-  padding: 0.25rem 0.7rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--accent);
-  background: var(--accent-soft);
-  margin-bottom: 1rem;
+/* Grille Pixel Art 32x32 */
+.background-grid {
+  position: absolute;
+  inset: -64px;
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(0, 245, 212, 0.08) 2px, transparent 2px),
+    linear-gradient(to bottom, rgba(0, 245, 212, 0.08) 2px, transparent 2px);
+  mask-image: radial-gradient(circle at center, black 45%, transparent 90%);
+  -webkit-mask-image: radial-gradient(circle at center, black 45%, transparent 90%);
 }
 
-h1 {
-  margin: 0 0 0.75rem;
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
-  letter-spacing: -0.03em;
+/* Effet écran cathodique (Scanlines) */
+.crt-scanlines {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    rgba(18, 16, 16, 0) 50%, 
+    rgba(0, 0, 0, 0.35) 50%
+  );
+  background-size: 100% 4px;
+  pointer-events: none;
+  z-index: 3;
 }
 
-.subtitle {
-  margin: 0;
-  color: var(--muted);
-  max-width: 65ch;
+/* Halo néon rétro */
+.ambient-glow {
+  position: absolute;
+  width: 560px;
+  height: 240px;
+  background: radial-gradient(circle, rgba(0, 245, 212, 0.16) 0%, rgba(255, 42, 133, 0.12) 55%, transparent 75%);
+  filter: blur(28px);
+  pointer-events: none;
+  transition: transform 0.15s steps(3);
 }
 
-code {
-  padding: 0.15rem 0.4rem;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  font-size: 0.9em;
+.ambient-glow.pulse {
+  transform: scale(1.18);
+  background: radial-gradient(circle, rgba(254, 228, 64, 0.28) 0%, rgba(255, 42, 133, 0.18) 55%, transparent 75%);
 }
 
-.status-card {
-  margin-top: 1.5rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
-  font-size: 0.9rem;
+.ambient-glow.charged {
+  transform: scale(1.35);
+  background: radial-gradient(circle, rgba(0, 245, 212, 0.35) 0%, rgba(254, 228, 64, 0.25) 55%, transparent 75%);
 }
 
-.status-label {
-  color: var(--muted);
-  margin-right: 0.5rem;
+.content-wrapper {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 92%;
+  max-width: 720px;
 }
 
-.status-pill {
-  display: inline-block;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  font-weight: 600;
+/* Badge IA style cartouche arcade */
+.ai-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  background: var(--panel-bg);
+  border: 3px solid var(--neon-cyan);
+  box-shadow: 4px 4px 0px #000000;
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.05em;
+  color: var(--neon-cyan);
+  margin-bottom: 1.75rem;
 }
 
-.status-pill.ok {
-  color: var(--ok);
-  background: rgba(52, 211, 153, 0.14);
+.ai-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--neon-pink);
+  box-shadow: 0 0 8px var(--neon-pink);
+  animation: pulseDot 0.8s steps(2) infinite;
 }
 
-.status-pill.err {
-  color: #f87171;
-  background: rgba(248, 113, 113, 0.14);
+.ai-prompt {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(0.95rem, 2.2vw, 1.3rem);
+  line-height: 1.6;
+  color: #ffffff;
+  text-shadow: 3px 3px 0px var(--neon-pink);
+  margin: 0 0 2rem 0;
+  text-align: center;
 }
 
-.section {
-  margin-top: 2.5rem;
+/* Boîte principale style fenêtre HUD 16-bit */
+.fake-input-box {
+  position: relative;
+  width: 100%;
+  min-height: 155px;
+  padding: 2.25rem 2rem 2rem;
+  background: var(--panel-bg);
+  border: 4px solid var(--neon-cyan);
+  box-shadow: 
+    8px 8px 0px #000000,
+    inset 0 0 20px rgba(0, 245, 212, 0.12);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.1s steps(2), border-color 0.15s steps(2), box-shadow 0.15s steps(2);
 }
 
-.section h2 {
-  margin: 0 0 0.4rem;
+.corner {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--neon-pink);
 }
+.corner.tl { top: -4px; left: -4px; }
+.corner.tr { top: -4px; right: -4px; }
+.corner.bl { bottom: -4px; left: -4px; }
+.corner.br { bottom: -4px; right: -4px; }
 
-.muted {
-  color: var(--muted);
-  margin-top: 0;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1rem;
-  margin-top: 1.25rem;
-}
-
-.card {
-  display: block;
-  padding: 1.25rem;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  transition: border-color 0.15s, transform 0.15s;
-}
-
-.card:hover {
-  border-color: var(--accent);
-  transform: translateY(-2px);
-}
-
-.card-head {
+.terminal-header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
   display: flex;
   justify-content: space-between;
+  padding: 4px 12px;
+  background: rgba(0, 245, 212, 0.15);
+  border-bottom: 2px solid rgba(0, 245, 212, 0.4);
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.55rem;
+  color: var(--neon-cyan);
+}
+
+.fake-input-box.is-boosted {
+  transform: translate(-2px, -2px);
+  border-color: var(--neon-yellow);
+  box-shadow: 
+    10px 10px 0px #000000,
+    inset 0 0 25px rgba(254, 228, 64, 0.22);
+}
+
+.fake-input-box.is-boosted .terminal-header {
+  color: var(--neon-yellow);
+  background: rgba(254, 228, 64, 0.15);
+}
+
+.fake-input-box.is-complete {
+  border-color: var(--neon-pink);
+  box-shadow: 
+    8px 8px 0px var(--neon-cyan),
+    inset 0 0 30px rgba(255, 42, 133, 0.25);
+}
+
+.typed-text {
+  font-size: 1.65rem;
+  line-height: 1.4;
+  margin: 0.5rem 0 0;
+  color: #ffffff;
+  letter-spacing: 0.03em;
+}
+
+.active-chars {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 6px rgba(0, 245, 212, 0.4);
+}
+
+.cursor {
+  display: inline-block;
+  width: 12px;
+  height: 1.1em;
+  background-color: var(--neon-pink);
+  vertical-align: middle;
+  margin-left: 6px;
+  animation: blink 0.8s steps(2) infinite;
+}
+
+.cursor.fast-blink {
+  background-color: var(--neon-yellow);
+  animation: blink 0.2s steps(2) infinite;
+}
+
+/* Barre de progression segmentée en pixels */
+.progress-track {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: #05060c;
+  border-top: 2px solid rgba(0, 245, 212, 0.4);
+}
+
+.progress-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--neon-cyan) 0px,
+    var(--neon-cyan) 12px,
+    #05060c 12px,
+    #05060c 15px
+  );
+  transition: width 0.08s linear;
+}
+
+.progress-fill.boost-fill {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--neon-yellow) 0px,
+    var(--neon-yellow) 12px,
+    #05060c 12px,
+    #05060c 15px
+  );
+}
+
+.status-container {
+  height: 36px;
+  margin-top: 1.5rem;
+  display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
+  justify-content: center;
 }
 
-.card-head h3 {
+.speed-hint {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.58rem;
+  color: var(--muted);
   margin: 0;
-  font-size: 1.05rem;
+  text-align: center;
+  animation: pulseDot 1.4s steps(2) infinite;
 }
 
-.tag {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  padding: 0.15rem 0.5rem;
-  border-radius: 6px;
-  background: var(--accent-soft);
-  color: var(--accent);
+.status-hint {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin: 0;
+  text-align: center;
+}
+
+.status-hint strong {
+  color: var(--neon-yellow);
+  text-shadow: 2px 2px 0px #000;
+}
+
+/* --- NOUVELLE TRANSITION CRT SANS BUG --- */
+.crt-shutter-top,
+.crt-shutter-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: 50vh;
+  background: #070811;
+  z-index: 20;
+  pointer-events: none;
+  transition: transform 0.42s cubic-bezier(0.7, 0, 0.3, 1);
+}
+
+.crt-shutter-top {
+  top: 0;
+  transform: translateY(-100%);
+  border-bottom: 3px solid var(--neon-cyan);
+}
+
+.crt-shutter-bottom {
+  bottom: 0;
+  transform: translateY(100%);
+  border-top: 3px solid var(--neon-pink);
+}
+
+.crt-beam {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 4px;
+  transform: translateY(-50%) scaleX(0);
+  background: #ffffff;
+  box-shadow: 0 0 24px var(--neon-cyan), 0 0 48px var(--neon-pink);
+  z-index: 25;
+  pointer-events: none;
+}
+
+.teleport-active .crt-shutter-top,
+.teleport-active .crt-shutter-bottom {
+  transform: translateY(0);
+}
+
+.teleport-active .crt-beam {
+  animation: crtLineFlash 0.5s ease-out 0.35s forwards;
+}
+
+@keyframes crtLineFlash {
+  0% {
+    transform: translateY(-50%) scaleX(1);
+    opacity: 1;
+  }
+  60% {
+    transform: translateY(-50%) scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-50%) scaleX(0);
+    opacity: 0;
+  }
+}
+
+@keyframes blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+@keyframes pulseDot {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.35; }
 }
 </style>
