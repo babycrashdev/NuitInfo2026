@@ -37,6 +37,9 @@ jobs:
       - name: Typecheck (Nuxt / vue-tsc)
         run: npm run typecheck
 
+      - name: Test terminal (lecteur CSS du site)
+        run: npm run test:terminal
+
       - name: Build production (Cloudflare Workers)
         run: npm run build
 
@@ -67,7 +70,10 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+          wranglerVersion: '4.170.0'
+          # Nitro (preset cloudflare_module) ne laisse pas de "main" dans wrangler.jsonc :
+          # le script et les fichiers statiques sont passes ici, comme dans .output/nitro.json.
+          command: deploy .output/server/index.mjs --assets .output/public
 
   deploy-preview:
     name: Deploy Preview (test_* branch)
@@ -118,7 +124,8 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
+          wranglerVersion: '4.170.0'
+          command: deploy .output/server/index.mjs --assets .output/public
 
       - name: Publish preview URL summary
         run: |
