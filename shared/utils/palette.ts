@@ -27,5 +27,4 @@ export const sgr256 = (hex: string): number => {
 }
 
 export const couleur = (hex: string) => `\x1b[38;5;${sgr256(hex)}m`
-export const fond = (hex: string) => `\x1b[48;5;${sgr256(hex)}m`
 export const REINITIALISER = '\x1b[0m'

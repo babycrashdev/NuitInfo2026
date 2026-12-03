@@ -29,7 +29,8 @@ const rien: Formateur = (elem, walk, builder) => {
   builder.closeBlock({ trailingLineBreaks: 0 })
 }
 
-// Le HTML vient de app/pages/defis/musee.vue : les classes porteuses de sens y sont nommees.
+// Le HTML vient de app/ (layout + pages) : seules les classes porteuses de sens sont nommees,
+// le reste du site tombe dans la conversion generique.
 const SELECTEURS = [
   { selector: 'h1', format: 'museeAccent', options: { leadingLineBreaks: 1, trailingLineBreaks: 1 } },
   { selector: 'h2', format: 'museeAccent', options: { leadingLineBreaks: 1, trailingLineBreaks: 0 } },
@@ -47,6 +48,7 @@ const SELECTEURS = [
 ] as const
 
 // Le site rendu (SSR) devient un ecran terminal : memes mots, memes couleurs que le navigateur.
+// Sans .defi-page (accueil, 404), html-to-text rend le document entier : returnDomByDefault.
 export const versTerminal = (html: string): string => convert(html, {
   wordWrap: WIDTH,
   baseElements: { selectors: ['.defi-page'] },

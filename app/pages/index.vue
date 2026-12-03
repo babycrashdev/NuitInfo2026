@@ -2,6 +2,13 @@
 import { CHALLENGES } from '~/utils/challenges'
 
 const { data: health, pending } = await useFetch('/api/health')
+
+const CHEMINS_TERMINAL = [
+  { url: '/', quoi: 'cette page' },
+  { url: '/site', quoi: 'le musée des réussites humaines' },
+  { url: '/defis/musee', quoi: 'le musée, page officielle' },
+  { url: '/defis/exemple', quoi: 'page de démonstration' },
+]
 </script>
 
 <template>
@@ -25,6 +32,23 @@ const { data: health, pending } = await useFetch('/api/health')
           <span v-else class="status-pill err">Hors ligne</span>
         </div>
       </div>
+    </section>
+
+    <section class="section">
+      <h2>Version terminal</h2>
+      <p class="lead">
+        Le même site, en texte et en couleurs, pour un terminal à 80 colonnes : le serveur
+        rend la page demandée puis la convertit, aucune balise ne sort du serveur.
+      </p>
+      <p class="muted">
+        Ajoutez <code>-sL</code> devant n'importe quel chemin du site.
+      </p>
+      <ul>
+        <li v-for="chemin in CHEMINS_TERMINAL" :key="chemin.url">
+          <code>curl -sL https://nuitdelinfo.babycrash.fr{{ chemin.url }}</code>
+          <span class="muted"> — {{ chemin.quoi }}</span>
+        </li>
+      </ul>
     </section>
 
     <section class="section">

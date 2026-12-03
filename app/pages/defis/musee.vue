@@ -53,8 +53,10 @@ async function ajouter() {
 
     <div class="panel">
       <h2>Terminal</h2>
-      <p class="muted">Le même musée, en texte, sans site :</p>
-      <p><code>curl -sL https://nuitdelinfo.babycrash.fr</code></p>
+      <p class="muted">Le même musée, rendu par le serveur en texte 80 colonnes :</p>
+      <p><code>curl -sL https://nuitdelinfo.babycrash.fr/site</code></p>
+      <p><code>curl -sL "https://nuitdelinfo.babycrash.fr/site?color=never"</code> <span class="muted">— sans couleurs</span></p>
+      <p><code>curl -sL -X POST -d "titre=..&amp;annee=2026&amp;salle=communs&amp;porteur=..&amp;recit=.." https://nuitdelinfo.babycrash.fr/pieces</code></p>
     </div>
 
     <div v-for="{ salle, pieces } in salles" :key="salle.slug" class="panel salle">

@@ -9,6 +9,7 @@
 
         <nav class="nav">
           <NuxtLink to="/" class="nav-link">Accueil</NuxtLink>
+          <span aria-hidden="true"> · </span>
           <NuxtLink to="/defis/exemple" class="nav-link">Exemple Défi</NuxtLink>
         </nav>
       </div>
