@@ -1,17 +1,6 @@
-// Couleurs du terminal calquées sur le CSS du site.
-// Source : les variables de app/layouts/default.vue (bloc :root). Elles sont recopiées ici
-// parce que le serveur ne lit pas les fichiers de app/ en production.
-// Le test outillage/palette.ts verifie que cette table ne derive pas du CSS.
-
-export const CSS = {
-  bg: '#0b0f19',
-  surface: '#131a2a',
-  border: '#24304a',
-  text: '#e6edf7',
-  muted: '#94a3b8',
-  accent: '#38bdf8',
-  ok: '#34d399',
-} as const
+// Couleurs du terminal : le CSS du site est lu dans la reponse (server/utils/feuille-css.ts),
+// pas recopie ici. Il ne reste que la conversion hex -> 256 couleurs.
+// Le test outillage/palette.ts verifie que le lecteur trouve bien les couleurs du CSS reel.
 
 const niveau = (v: number) => Math.round((v / 255) * 5)
 

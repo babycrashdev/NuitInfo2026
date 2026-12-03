@@ -1,27 +1,119 @@
-import { WIDTH } from '#shared/utils/text'
-import { CSS, REINITIALISER, couleur } from '#shared/utils/palette'
+import { WIDTH, clip, pad, stripAnsi } from '#shared/utils/text'
+import { REINITIALISER, couleur } from '#shared/utils/palette'
+import { lireFeuille, type Style } from './feuille-css'
 import { convert } from 'html-to-text'
 
-type Noeud = { children: unknown[] }
+type Noeud = { name: string, children: unknown[], attribs: Record<string, string>, data?: string, next?: Noeud }
 type Constructeur = {
-  openBlock: (o: { leadingLineBreaks?: number }) => void
-  closeBlock: (o: { trailingLineBreaks?: number }) => void
-  addInline: (s: string) => void
+  openBlock: (o: { leadingLineBreaks?: number, reservedLineLength?: number }) => void
+  closeBlock: (o: { trailingLineBreaks?: number, blockTransform?: (t: string) => string }) => void
+  addInline: (s: string, o?: { noWordTransform?: boolean }) => void
   addLiteral: (s: string) => void
+  pushWordTransform: (f: (t: string) => string) => void
+  popWordTransform: () => unknown
 }
-type Formateur = (e: Noeud, walk: (c: unknown, b: Constructeur) => void, b: Constructeur, o: Record<string, number>) => void
+type Walk = (c: unknown, b: Constructeur) => void
+type Formateur = (e: Noeud, walk: Walk, b: Constructeur, o: Record<string, number>) => void
+type Liseur = (balise: string, classes: string[]) => Style
 
-// Formateur de bloc colore : le code couleur entoure le contenu, le texte reste intact.
-// `avant`/`apres` passent par addLiteral : addInline normalise les espaces et les perd,
-// c'est le seul moyen d'espacer l'annee du titre quand le HTML ne met rien entre les deux.
-const bloc = (code: string, avant = '', apres = ''): Formateur => (elem, walk, builder, opts) => {
-  builder.openBlock({ leadingLineBreaks: opts.leadingLineBreaks ?? 1 })
-  if (avant) builder.addLiteral(avant)
-  builder.addInline(code)
+const GRAS = '\x1b[1m'
+const SOULIGNE = '\x1b[4m'
+const LARGEUR_INTERIEURE = WIDTH - 4 // 76 : '│ ' et ' │' prennent les 4 colonnes du cadre
+
+const classesDe = (elem: Noeud): string[] => (elem.attribs.class ?? '').split(/\s+/).filter(Boolean)
+
+// `#rgb`, `#rrggbb` et `#rrggbbaa` : la feuille est deja resolue (var() -> hex).
+const hexDe = (valeur?: string): string => {
+  const trouvee = valeur ? /#([0-9a-f]{3,8})\b/i.exec(valeur)?.[1] : undefined
+  if (!trouvee) return ''
+  const h = trouvee.length === 8 ? trouvee.slice(0, 6) : trouvee
+  return h.length === 3 ? `#${[...h].map((c) => c + c).join('')}` : `#${h}`
+}
+
+const teinteDe = (s: Style): string =>
+  (hexDe(s.color) ? couleur(hexDe(s.color)) : '') +
+  (/^(bold|bolder|[6-9]00)$/.test(s['font-weight'] ?? '') ? GRAS : '') +
+  ((s['text-decoration'] ?? '').includes('underline') ? SOULIGNE : '')
+
+const traitDe = (s: Style): string => {
+  const hex = hexDe(s.border) || hexDe(s['border-color'])
+  return hex ? couleur(hex) : ''
+}
+
+// Bordures CSS -> box-drawing. Le premier ligne du bloc fait titre du cadre, les regles
+// border-top / border-bottom deviennent des filets pleine largeur.
+const habillage = (texte: string, s: Style): string => {
+  const filet = (c: string) => traitDe(s) + c + REINITIALISER
+  const haut = s['border-top'] ? [filet('─'.repeat(WIDTH))] : []
+  const bas = s['border-bottom'] ? [filet('─'.repeat(WIDTH))] : []
+  // Les espaces vides que html-to-text laisse en tete et en queue du bloc ne passent pas
+  // dans un cadre : elles donneraient des lignes vides encadrees.
+  let lignes = texte.trim().split('\n')
+  while (lignes.length && !stripAnsi(lignes[0] ?? '').trim()) lignes.shift()
+  while (lignes.length && !stripAnsi(lignes[lignes.length - 1] ?? '').trim()) lignes.pop()
+  // Une seule ligne vide entre deux paragraphes : html-to-text en empile deux ou trois.
+  lignes = lignes.filter((l, i) => stripAnsi(l).trim() || stripAnsi(lignes[i - 1] ?? '').trim())
+  const nu = lignes.join('\n')
+  if (!traitDe(s)) return [...haut, nu, ...bas].join('\n')
+
+  const encadrees = lignes.map((l) => clip(l, LARGEUR_INTERIEURE))
+  const titre = encadrees.shift() ?? ''
+  const chapeau = `┌ ${titre} `
+  const debut = filet(chapeau)
+  const reste = Math.max(1, WIDTH - [...stripAnsi(chapeau)].length - 1)
+  const corps = encadrees.map((l) => `${filet('│ ')}${pad(l, LARGEUR_INTERIEURE)} ${filet('│')}`)
+  return [...haut, `${debut}${'─'.repeat(reste)}${filet('┐')}`, ...corps, filet(`└${'─'.repeat(WIDTH - 2)}┘`), ...bas].join('\n')
+}
+
+const blocStyle = (styleDe: Liseur): Formateur => (elem, walk, builder, opts) => {
+  const style = styleDe(elem.name, classesDe(elem))
+  const teinte = teinteDe(style)
+  const encadre = Boolean(traitDe(style))
+  const habille = encadre || style['border-top'] || style['border-bottom']
+  builder.openBlock({ leadingLineBreaks: opts.leadingLineBreaks ?? 1, reservedLineLength: encadre ? 4 : 0 })
+  if (teinte) builder.addInline(teinte)
   walk(elem.children, builder)
-  builder.addInline(REINITIALISER)
-  if (apres) builder.addLiteral(apres)
-  builder.closeBlock({ trailingLineBreaks: opts.trailingLineBreaks ?? 1 })
+  if (teinte) builder.addInline(REINITIALISER)
+  builder.closeBlock({
+    trailingLineBreaks: opts.trailingLineBreaks ?? 1,
+    blockTransform: habille ? (t) => habillage(t, style) : undefined,
+  })
+}
+
+const inlineStyle = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
+  const style = styleDe(elem.name, classesDe(elem))
+  const teinte = teinteDe(style)
+  const majuscules = style['text-transform'] === 'uppercase'
+  if (majuscules) builder.pushWordTransform((t) => t.toUpperCase())
+  if (teinte) builder.addInline(teinte)
+  walk(elem.children, builder)
+  if (teinte) builder.addInline(REINITIALISER)
+  if (majuscules) builder.popWordTransform()
+  // Le HTML ne met aucun espace entre un span et ce qui le suit (.annee puis le titre) :
+  // addInline normalise les espaces, seul addLiteral en laisse un passer. Pas devant la
+  // ponctuation : `fin.` deviendrait `fin .`.
+  const suite = elem.next
+  const aEspace = suite?.name ? true : suite?.data ? /^[0-9a-zà-ÿ]/i.test(suite.data) : false
+  if (aEspace) builder.addLiteral(' ')
+}
+
+const lien = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
+  const style = styleDe('a', classesDe(elem))
+  const teinte = teinteDe(style)
+  // Un lien borde (les cartes de l'accueil sont des <a> bordees) devient un cadre ;
+  // les liens de texte restent en ligne, sinon la navigation sauterait une ligne par lien.
+  const encadre = Boolean(traitDe(style))
+  const href = elem.attribs.href
+  const cible = href && href !== '#' && !href.startsWith('#') ? ` ${href}` : ''
+  builder.openBlock({ leadingLineBreaks: encadre ? 1 : 0, reservedLineLength: encadre ? 4 : 0 })
+  if (teinte) builder.addInline(teinte)
+  walk(elem.children, builder)
+  if (teinte) builder.addInline(REINITIALISER)
+  if (cible) builder.addLiteral(cible)
+  builder.closeBlock({
+    trailingLineBreaks: encadre ? 1 : 0,
+    blockTransform: encadre ? (t) => habillage(t, style) : undefined,
+  })
 }
 
 const rien: Formateur = (elem, walk, builder) => {
@@ -29,36 +121,34 @@ const rien: Formateur = (elem, walk, builder) => {
   builder.closeBlock({ trailingLineBreaks: 0 })
 }
 
-// Le HTML vient de app/ (layout + pages) : seules les classes porteuses de sens sont nommees,
-// le reste du site tombe dans la conversion generique.
-const SELECTEURS = [
-  { selector: 'h1', format: 'museeAccent', options: { leadingLineBreaks: 1, trailingLineBreaks: 1 } },
-  { selector: 'h2', format: 'museeAccent', options: { leadingLineBreaks: 1, trailingLineBreaks: 0 } },
-  { selector: '.lead', format: 'museeTexte' },
-  { selector: '.muted', format: 'museeDiscret' },
-  { selector: '.annee', format: 'museeAnnee', options: { leadingLineBreaks: 0, trailingLineBreaks: 0 } },
-  { selector: '.visiteur', format: 'museeSucces', options: { leadingLineBreaks: 0, trailingLineBreaks: 0 } },
-  { selector: '.panel', format: 'museeTexte' },
-  { selector: 'form', format: 'museeRien' },
-  { selector: 'input', format: 'museeRien' },
-  { selector: 'select', format: 'museeRien' },
-  { selector: 'textarea', format: 'museeRien' },
-  { selector: 'button', format: 'museeRien' },
-  { selector: 'a', options: { linkBrackets: false, hideLinkHrefIfSameAsText: true } },
-] as const
+const BALISES_BLOCS = ['div', 'section', 'main', 'header', 'footer', 'nav', 'article', 'p', 'h1', 'h2', 'h3', 'h4']
+const BALISES_INLINE = ['span', 'strong', 'b', 'em', 'i', 'code', 'label', 'small', 'sup']
 
-// Le site rendu (SSR) devient un ecran terminal : memes mots, memes couleurs que le navigateur.
-// Sans .defi-page (accueil, 404), html-to-text rend le document entier : returnDomByDefault.
-export const versTerminal = (html: string): string => convert(html, {
-  wordWrap: WIDTH,
-  baseElements: { selectors: ['.defi-page'] },
-  formatters: {
-    museeAccent: bloc(couleur(CSS.accent)),
-    museeTexte: bloc(couleur(CSS.text)),
-    museeDiscret: bloc(couleur(CSS.muted)),
-    museeAnnee: bloc(couleur(CSS.muted), '', '  '),
-    museeSucces: bloc(couleur(CSS.ok), '  · '),
-    museeRien: rien,
-  },
-  selectors: SELECTEURS.map(s => ({ ...s })),
-})
+// Le site rendu (SSR) devient un ecran terminal : le CSS inliné dans la réponse dicte les
+// couleurs, le gras, les majuscules et les bordures. Sans .defi-page (accueil, 404),
+// html-to-text rend le document entier : returnDomByDefault.
+export const versTerminal = (html: string): string => {
+  const { styleDe } = lireFeuille(html)
+  const formateurs: Record<string, Formateur> = {
+    bloc: blocStyle(styleDe),
+    inline: inlineStyle(styleDe),
+    lien: lien(styleDe),
+    rien,
+  }
+  const selecteurs = [
+    ...BALISES_BLOCS.map((selector) => ({ selector, format: 'bloc' })),
+    ...BALISES_INLINE.map((selector) => ({ selector, format: 'inline' })),
+    { selector: 'a', format: 'lien' },
+    { selector: 'form', format: 'rien' },
+    { selector: 'input', format: 'rien' },
+    { selector: 'select', format: 'rien' },
+    { selector: 'textarea', format: 'rien' },
+    { selector: 'button', format: 'rien' },
+  ]
+  return convert(html, {
+    wordWrap: WIDTH,
+    baseElements: { selectors: ['.defi-page'] },
+    formatters: formateurs,
+    selectors: selecteurs,
+  })
+}
