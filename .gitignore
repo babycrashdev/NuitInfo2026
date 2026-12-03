@@ -26,3 +26,8 @@ logs
 # Cloudflare / Wrangler
 .wrangler
 .dev.vars*
+
+# Shell Nix local (non partagé) + plan de travail du défi terminal
+flake.nix
+flake.lock
+terminal.md
