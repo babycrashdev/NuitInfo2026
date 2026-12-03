@@ -5,6 +5,15 @@
   "observability": {
     "enabled": true
   },
+  // Le namespace se cree a la main (wrangler kv namespace create MUSEE), l'id va ici :
+  // le CI relance `wrangler deploy` sur chaque push de main, un binding ajoute au tableau
+  // de la dashboard serait reecrit par ce fichier.
+  "kv_namespaces": [
+    {
+      "binding": "MUSEE",
+      "id": "REMPLACER_PAR_LE_ID_DU_NAMESPACE"
+    }
+  ],
   "routes": [
     {
       "pattern": "nuitdelinfo.babycrash.fr",
