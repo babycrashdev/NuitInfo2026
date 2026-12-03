@@ -1,5 +1,6 @@
 import { WIDTH, wrap, fit, pad, rule, box, c, title } from '../../../shared/utils/text'
-import { SALLES, PIECES, PROPOS, compter } from '../../../shared/utils/musee'
+import { SALLES, PROPOS, type Piece } from '../../../shared/utils/musee'
+import { lesPieces } from '../../../shared/utils/etat'
 
 export const ecranAccueil = (): string[] => {
   const lignes: string[] = []
@@ -21,7 +22,7 @@ export const ecranAccueil = (): string[] => {
     ['/pieces/{id}', 'Détail d\'une pièce', 'curl -sL https://nuitdelinfo.babycrash.fr/pieces/9'],
     ['/visite', 'Parcours guidé 8 étapes', 'curl -sL https://nuitdelinfo.babycrash.fr/visite'],
     ['/aide', 'Cette aide', 'curl -sL https://nuitdelinfo.babycrash.fr/aide'],
-  ]
+  ] as const
 
   lignes.push(c.bold + 'COMMANDES' + c.reset)
   lignes.push(rule('─'))
@@ -33,7 +34,14 @@ export const ecranAccueil = (): string[] => {
 
   lignes.push('')
 
-  const stats = compter()
+  const pieces = lesPieces()
+  const annees = pieces.map((p: Piece) => p.annee)
+  const stats = {
+    salles: SALLES.length,
+    pieces: pieces.length,
+    premiere: annees.length ? Math.min(...annees) : 0,
+    derniere: annees.length ? Math.max(...annees) : 0,
+  }
   lignes.push(c.dim + `Salles: ${stats.salles}  Pièces: ${stats.pieces}  Années: ${stats.premiere}–${stats.derniere}` + c.reset)
   lignes.push(c.dim + rule('─') + c.reset)
 

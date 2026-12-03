@@ -17,7 +17,7 @@ export const ecranAide = (): string[] => {
     ['/pieces/{id}', 'Détail d\'une pièce (id: 1 à 12)'],
     ['/visite', 'Parcours guidé de 8 étapes chronologiques'],
     ['/aide', 'Cette page d\'aide'],
-  ]
+  ] as const
 
   for (const [cmd, desc] of cmds) {
     lignes.push(c.cyan + fit(cmd, 20) + c.reset + desc)
@@ -33,7 +33,8 @@ export const ecranAide = (): string[] => {
   lignes.push(c.bold + 'PARAMÈTRES' + c.reset)
   lignes.push(rule('─'))
   lignes.push('Ajoutez des données POST pour filtrer :')
-  lignes.push(c.gray + '  curl -sL -d "piece=9&salle=climat" https://nuitdelinfo.babycrash.fr/' + c.reset)
+  lignes.push(c.gray + '  curl -X POST -d "titre=..&annee=2026&salle=communs&porteur=..&recit=.." /pieces' + c.reset)
+  lignes.push(c.dim + '  Champs : titre, annee (2006-2046), salle, porteur, recit, origine' + c.reset)
   lignes.push('')
 
   lignes.push(c.bold + 'COULEURS ANSI' + c.reset)

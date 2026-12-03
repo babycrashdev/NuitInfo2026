@@ -1,5 +1,6 @@
 import { WIDTH, wrap, fit, pad, rule, c } from '../../../shared/utils/text'
-import { findPiece, piecesDeSalle } from '../../../shared/utils/musee'
+import { type Piece } from '../../../shared/utils/musee'
+import { lesPieces } from '../../../shared/utils/etat'
 
 function barreEfface(efface: number): string {
   const cellules = 20
@@ -9,16 +10,18 @@ function barreEfface(efface: number): string {
 }
 
 export const ecranPiece = (id: number): string[] | null => {
-  const piece = findPiece(id)
+  const pieces = lesPieces()
+  const piece = pieces.find((p: Piece) => p.id === id)
   if (!piece) return null
 
   const lignes: string[] = []
-  const soeurs = piecesDeSalle(piece.salle)
+  const soeurs = pieces.filter((p: Piece) => p.salle === piece.salle).sort((a, b) => a.annee - b.annee)
   const idx = soeurs.findIndex(p => p.id === id)
   const precedente = idx > 0 ? soeurs[idx - 1] : null
   const suivante = idx < soeurs.length - 1 ? soeurs[idx + 1] : null
 
-  lignes.push(c.bold + piece.titre + c.reset)
+  const marque = piece.id > 12 ? c.yellow + ' visiteur' + c.reset : ''
+  lignes.push(c.bold + piece.titre + c.reset + marque)
   lignes.push(rule('─'))
   lignes.push('')
 

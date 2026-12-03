@@ -1,5 +1,6 @@
 import { WIDTH, wrap, fit, pad, rule, c, box } from '../../../shared/utils/text'
-import { findSalle, piecesDeSalle } from '../../../shared/utils/musee'
+import { findSalle, type Piece } from '../../../shared/utils/musee'
+import { lesPieces } from '../../../shared/utils/etat'
 
 function barreEfface(efface: number): string {
   const cellules = 20
@@ -10,7 +11,8 @@ function barreEfface(efface: number): string {
 
 function blocPiece(p: Piece): string[] {
   const lignes: string[] = []
-  lignes.push(c.bold + p.titre + c.reset + ` (${p.annee})`)
+  const marque = p.id > 12 ? c.yellow + ' visiteur' + c.reset : ''
+  lignes.push(c.bold + p.titre + c.reset + ` (${p.annee})${marque}`)
   lignes.push(`  Porteur: ${p.porteur}`)
   lignes.push(`  Origine: ${p.origine}  Effacement: ${barreEfface(p.efface)}`)
   return lignes
@@ -21,7 +23,7 @@ export const ecranSalle = (slug: string): string[] | null => {
   if (!salle) return null
 
   const lignes: string[] = []
-  const pieces = piecesDeSalle(slug)
+  const pieces = lesPieces().filter((p: Piece) => p.salle === slug)
 
   lignes.push(c.bold + salle.nom + c.reset)
   lignes.push(rule('─'))
@@ -33,10 +35,9 @@ export const ecranSalle = (slug: string): string[] | null => {
 
   lignes.push('')
 
-  for (let i = 0; i < pieces.length; i++) {
-    const p = pieces[i]
+  for (const [i, p] of pieces.entries()) {
+    if (i) lignes.push('')
     lignes.push(...blocPiece(p))
-    if (i < pieces.length - 1) lignes.push('')
   }
 
   lignes.push('')

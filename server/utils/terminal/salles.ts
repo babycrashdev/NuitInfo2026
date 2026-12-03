@@ -1,16 +1,19 @@
 import { WIDTH, wrap, fit, pad, rule, c } from '../../../shared/utils/text'
-import { SALLES, piecesDeSalle } from '../../../shared/utils/musee'
+import { SALLES, type Piece } from '../../../shared/utils/musee'
+import { lesPieces } from '../../../shared/utils/etat'
 
 export const ecranSalles = (): string[] => {
   const lignes: string[] = []
+  const pieces = lesPieces()
 
   lignes.push(c.bold + 'SALLES DU MUSÉE' + c.reset)
   lignes.push(rule('─'))
   lignes.push('')
 
   for (const salle of SALLES) {
-    const nbPieces = piecesDeSalle(salle.slug).length
-    const annees = piecesDeSalle(salle.slug).map(p => p.annee)
+    const piecesSalle = pieces.filter((p: Piece) => p.salle === salle.slug)
+    const nbPieces = piecesSalle.length
+    const annees = piecesSalle.map(p => p.annee)
     const premiere = annees.length ? Math.min(...annees) : 0
     const derniere = annees.length ? Math.max(...annees) : 0
 
@@ -18,6 +21,11 @@ export const ecranSalles = (): string[] => {
 
     for (const l of wrap(salle.proposition, WIDTH - 2)) {
       lignes.push('  ' + l)
+    }
+
+    for (const p of piecesSalle) {
+      const marque = p.id > 12 ? c.yellow + ' visiteur' + c.reset : ''
+      lignes.push(`  ${c.cyan}/pieces/${p.id}${c.reset}  ${p.annee}  ${p.titre}${marque}`)
     }
 
     lignes.push('')
