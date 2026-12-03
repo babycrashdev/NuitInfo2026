@@ -22,9 +22,9 @@ const SOULIGNE = '\x1b[4m'
 const BARRE = '\x1b[9m'
 // Regles du terminal, posee a chaque requete par le middleware depuis les options du module
 // (terminal/index.ts) : largeur de l'ecran, et racine du document a rendre.
-let configuration = { largeur: terminalLargeur, racine: null as string | null }
-export const configurerTerminal = (c: { largeur?: number, racine?: string | null }) => {
-  configuration = { largeur: c.largeur ?? terminalLargeur, racine: c.racine ?? null }
+let configuration = { largeur: terminalLargeur, racine: [] as string[] }
+export const configurerTerminal = (c: { largeur?: number, racine?: string | string[] | null }) => {
+  configuration = { largeur: c.largeur ?? terminalLargeur, racine: c.racine ? [c.racine].flat() : [] }
 }
 // 76 a 80 colonnes : '│ ' et ' │' prennent les 4 colonnes du cadre.
 const interieure = () => configuration.largeur - 4
@@ -139,8 +139,8 @@ const BALISES_INLINE = ['span', 'strong', 'b', 'em', 'i', 'code', 'label', 'smal
 // Le site rendu (SSR) devient un ecran terminal : le CSS inliné dans la réponse dicte les
 // couleurs, le gras, les majuscules et les bordures. Sans `racine` declaree par le site,
 // html-to-text rend le document entier : returnDomByDefault.
-export const terminalVersTexte = (html: string): string => {
-  const { styleDe } = terminalLireCss(html)
+export const terminalVersTexte = (html: string, cssExterne = ''): string => {
+  const { styleDe } = terminalLireCss(html, cssExterne)
   const formateurs: Record<string, Formateur> = {
     bloc: blocStyle(styleDe),
     inline: inlineStyle(styleDe),
@@ -161,7 +161,7 @@ export const terminalVersTexte = (html: string): string => {
     wordWrap: configuration.largeur,
     // Racine declaree par le site (terminal: { racine: '.defi-page' }) : sans elle, tout le
     // document est rendu, entete et pied compris.
-    ...(configuration.racine ? { baseElements: { selectors: [configuration.racine] } } : {}),
+    ...(configuration.racine.length ? { baseElements: { selectors: configuration.racine } } : {}),
     formatters: formateurs,
     selectors: selecteurs,
   })

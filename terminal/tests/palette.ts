@@ -16,15 +16,14 @@ const feuille = ['../../app/layouts/default.vue', '../../app/pages/defis/musee.v
 const { styleDe, parCle } = terminalLireCss(`<style>${feuille}</style>`)
 
 const ATTENDUES: [string, string[], string, string][] = [
-  ['border', ['panel'], '#24304a', 'bordure des panneaux'],
-  ['border', ['card'], '#24304a', 'bordure des cartes'],
-  ['border', ['hero'], '#24304a', 'bordure de l’encart d’accueil'],
-  ['color', ['annee'], '#38bdf8', 'couleur des annees'],
-  ['color', ['muted'], '#94a3b8', 'couleur du texte discret'],
-  ['color', ['visiteur'], '#38bdf8', 'couleur des pieces ajoutees'],
-  ['text-transform', ['tag'], 'uppercase', 'statuts en majuscules'],
-  ['border', ['solid'], '#24304a', 'bordure solide de la planche'],
-  ['text-decoration', ['sou'], 'underline', 'soulignage de la planche'],
+  ['border', ['panel'], '#00f5d4', 'bordure des panneaux (var --border du layout)'],
+  ['border', ['solid'], '#00f5d4', 'bordure solide de la planche'],
+  ['border', ['terminal-section'], '#00f5d4', 'bordure de la section terminal (hex litteral)'],
+  ['color', ['periode'], '#00f5d4', 'couleur de la periode du musee'],
+  ['color', ['lead'], '#94a3b8', 'couleur du texte discret (var --muted)'],
+  ['font-weight', ['periode'], '600', 'periode en demi-gras'],
+  ['text-transform', ['maj'], 'uppercase', 'planche : majuscules'],
+  ['text-decoration', ['sou'], 'underline', 'planche : soulignage'],
 ]
 
 let echecs = 0
@@ -41,10 +40,16 @@ for (const [propriete, classes, attendu, quoi] of ATTENDUES) {
 
 const classesAvecBordure = [...parCle].filter(([, s]) => s.border || s['border-color']).map(([c]) => c)
 console.log(`${classesAvecBordure.length} classes bordees dans le CSS : ${classesAvecBordure.join(' ')}`)
-// Aucun code ANSI ne doit naitre d'une valeur non hex (mot-cle, rgb(), gradient).
+// Aucun code ANSI ne doit naitre d'une valeur non hex (mot-cle, rgb(), gradient), et aucun code
+// hors de la plage 0..255 : un code invalide affiche du texte en couleur arbitraire.
 const codesFautifs = [...parCle]
   .flatMap(([c, s]) => [s.color, s.border, s['border-color']].map((v) => [c, v] as const))
-  .filter(([, v]) => v && v.startsWith('#') && terminalSgr256(v.split(' ').find((x) => x.startsWith('#')) ?? '') === null)
+  .filter(([, v]) => {
+    const brut = v?.split(' ').find((x) => x.startsWith('#'))
+    if (!brut) return false
+    const code = terminalSgr256(brut)
+    return code === null || code < 0 || code > 255
+  })
   .map(([c]) => c)
 if (codesFautifs.length) console.log(`FAUX  hex malforme sur : ${codesFautifs.join(' ')}`)
 console.log(echecs + codesFautifs.length ? `${echecs + codesFautifs.length} valeur(s) introuvable(s) dans le CSS` : 'lecteur CSS aligne sur le site')

@@ -1,5 +1,6 @@
 import { terminalCoupe, terminalLargeur, terminalSansAnsi } from 'terminal-utils/text'
 import { terminalVeutTexte } from 'terminal-utils/client'
+import { terminalFeuillesLiees } from 'terminal-utils/feuilles-liees'
 import { configurerTerminal, terminalVersTexte } from 'terminal-utils/vers-terminal'
 
 // Le terminal ne dessine pas ses propres ecrans : il rend le site. Un chemin demande en
@@ -9,7 +10,7 @@ import { configurerTerminal, terminalVersTexte } from 'terminal-utils/vers-termi
 interface Reglages {
   largeur: number
   cache: number
-  racine: string | null
+  racine: string | string[] | null
   raccourcis: Record<string, string>
   exclure: string[]
 }
@@ -37,7 +38,12 @@ const copieDe = async (chemin: string, duree: number) => {
     // servie pendant toute la duree du cache a tout le monde apres un depart a froid.
     return { status: fraiche?.status ?? 502, texte: 'Le site na pas repondu.', a: Number.POSITIVE_INFINITY }
   if (cache.size >= TAILLE_CACHE) cache.clear()
-  const copie = { status: fraiche.status, texte: terminalVersTexte(await fraiche.text()), a: Date.now() }
+  const html = await fraiche.text()
+  const copie = {
+    status: fraiche.status,
+    texte: terminalVersTexte(html, await terminalFeuillesLiees(html)),
+    a: Date.now(),
+  }
   cache.set(chemin, copie)
   return copie
 }

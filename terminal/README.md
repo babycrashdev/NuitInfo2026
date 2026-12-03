@@ -69,10 +69,11 @@ reste en ligne avec son chemin.
 - **Largeur des caractères.** La coupe compte les points de code : un emoji ou un idéogramme
   occupe 2 colonnes à l'écran et une ligne coupée à 80 peut déborder de quelques colonnes.
   Mesuré : ce site n'a ni emoji ni CJK, le problème n'existe pas ici.
-- **Le CSS lié n'est pas lu.** Seuls les blocs `<style>` inlinés dans le HTML sont lus. Nuxt
-  inline le CSS des pages et de la mise en page dans le SSR : rien à faire ici. Un site qui met
-  son CSS dans `/_nuxt/xxx.css` rendra du texte sans couleurs tant que le lecteur ne lira pas
-  ces fichiers.
+- **Le CSS lié est lu, s'il est sur le même site.** Les blocs `<style>` inlinés et les
+  `<link rel="stylesheet" href="/…css">` sont lus ; un CSS hébergé ailleurs (fonts, CDN) est
+  ignoré, comme tout ce qui n'est pas une couleur, un gras, un soulignement, des majuscules ou
+  une bordure. Les feuilles lies sont chargees par le meme chemin interne que la page et gardees
+  (un nom de fichier Nuxt est empreinte).
 - **Le cache vit dans l'isolate.** 30 s par page, par isolate, non partagé : deux isolates
   peuvent afficher deux âges différents de la même page pendant 30 s. Une donnée écrite par
   l'utilisateur est visible en moins de `cache` secondes.

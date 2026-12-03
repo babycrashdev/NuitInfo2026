@@ -13,7 +13,8 @@ export const terminalSgr256 = (hex: string): number | null => {
   const g = parseInt(n.slice(2, 4), 16)
   const b = parseInt(n.slice(4, 6), 16)
   if (Math.max(r, g, b) - Math.min(r, g, b) < 12)
-    return 232 + Math.round(((r + g + b) / 3) * (24 / 255))
+    // Rampe de gris 232..255 : 24 crans, 255 est le dernier.
+    return 232 + Math.min(23, Math.round(((r + g + b) / 3) * (24 / 255)))
   return 16 + 36 * niveau(r) + 6 * niveau(g) + niveau(b)
 }
 

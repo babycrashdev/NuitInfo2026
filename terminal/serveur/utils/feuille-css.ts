@@ -57,9 +57,11 @@ const declarationsDe = (corps: string, variables: Map<string, string>): StyleTer
   return style
 }
 
-export const terminalLireCss = (html: string) => {
-  const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
-    .map((blocue) => blocue[1] ?? '')
+export const terminalLireCss = (html: string, cssExterne = '') => {
+  const css = [
+    ...[...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((blocue) => blocue[1] ?? ''),
+    cssExterne,
+  ]
     .join('\n')
     .replace(/\/\*[\s\S]*?\*\//g, '')
 
@@ -68,22 +70,27 @@ export const terminalLireCss = (html: string) => {
   const ordre: string[] = []
 
   for (const [, preludeBrut = '', corps = ''] of css.matchAll(regle)) {
-    const prelude = preludeBrut.trim()
-    if (prelude.startsWith('@')) continue
-    if (prelude === ':root') {
-      for (const brut of corps.split(';')) {
-        const deuxPoints = brut.indexOf(':')
+    // Un @import en tete de feuille se retrouve colle au selecteur qui suit dans le prelude
+    // capture par la regex : on ne garde que ce qui reste apres le dernier ';'.
+    const brut = preludeBrut.slice(preludeBrut.lastIndexOf(';') + 1).trim()
+    if (brut.startsWith('@')) continue
+    if (brut === ':root') {
+      for (const ligne of corps.split(';')) {
+        const deuxPoints = ligne.indexOf(':')
         if (deuxPoints < 0) continue
-        const nom = brut.slice(0, deuxPoints).trim()
-        if (nom.startsWith('--')) variables.set(nom, brut.slice(deuxPoints + 1).trim())
+        const nom = ligne.slice(0, deuxPoints).trim()
+        if (nom.startsWith('--')) variables.set(nom, ligne.slice(deuxPoints + 1).trim())
       }
       continue
     }
-    for (const sel of prelude.split(',')) {
+    for (const sel of brut.split(',')) {
       const propre = sel.replace(/\[data-v-[\da-f]+\]/g, '').trim()
       // Les selecteurs composes et les etats ne sont pas resolus : hors perimetre.
       if (!selecteurSimple.test(propre)) continue
       const cle = propre.startsWith('.') ? propre.slice(1) : propre.toLowerCase()
+      // Une regle peut declarer ses propres variables (--neon-cyan sur .intro-overlay) :
+      // elles entrent dans la table, les regles lues apres peuvent s'en servir.
+      for (const [, nom, valeur] of corps.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) variables.set(nom, valeur.trim())
       const style = declarationsDe(corps, variables)
       if (!Object.keys(style).length) continue
       if (!parCle.has(cle)) ordre.push(cle)

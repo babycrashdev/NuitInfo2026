@@ -13,8 +13,8 @@ export interface TerminalOptions {
   largeur?: number
   /** Duree de cache d'une page convertie, en secondes. 0 = pas de cache. */
   cache?: number
-  /** Selecteur de la racine du document a rendre (entete/pied exclus). Par defaut : tout le document. */
-  racine?: string
+  /** Selecteur(s) de la zone a rendre, entete et pied exclus. Par defaut : tout le document. */
+  racine?: string | string[]
   /** Chemins du terminal vers des pages du site, ex. { '/site': '/defis/musee' }. */
   raccourcis?: Record<string, string>
   /** Regex des chemins a laisser au site (JSON des API, assets). */

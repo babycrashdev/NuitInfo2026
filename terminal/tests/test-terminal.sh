@@ -19,7 +19,7 @@ mesure() { # fichier, entetes, etiquette
   ' "$1" "$2" "$3"
 }
 
-for c in "/" "/site" "/defis/musee" "/defis/exemple" "/defis/lecture-css" "/site?color=never" "/nimportequoi"; do
+for c in "/" "/site" "/defis" "/defis/musee" "/defis/exemple" "/defis/lecture-css" "/site?color=never" "/nimportequoi"; do
   t0=$(date +%s%N)
   curl -s -o "$W/out" -D "$W/head" "$S$c"
   t1=$(date +%s%N)
