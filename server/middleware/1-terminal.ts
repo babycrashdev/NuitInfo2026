@@ -29,14 +29,23 @@ const copieDe = async (event: H3Event, chemin: string) => {
   const page = await fetch(`${getRequestURL(event).origin}${chemin}`, {
     headers: { 'user-agent': 'Mozilla/5.0', accept: 'text/html' },
   }).catch(() => null)
+  // Sur workerd, la premiere requete d'un isolate froid peut repondre 404 avant que Nuxt
+  // ait enregistre ses routes : un seul rappel, la 2e tentative trouve la page.
+  const fraiche = page?.status === 404
+    ? await fetch(`${getRequestURL(event).origin}${chemin}`, {
+        headers: { 'user-agent': 'Mozilla/5.0', accept: 'text/html' },
+      }).catch(() => page)
+    : page
   // Le 404 du site est une page comme une autre : elle est convertie, le jury ne lit jamais
   // de JSON. Seuls les 5xx et les echecs de fetch sont une reponse d'erreur.
-  if (!page || page.status >= 500)
-    return { status: page?.status ?? 502, texte: 'Le site na pas repondu.', a: Date.now() }
+  if (!fraiche || fraiche.status >= 500)
+    // a = +INFINITY : une reponse d'erreur ne s'installe pas dans le cache, elle serait
+    // servie pendant 30 s a tout le monde apres un depart a froid.
+    return { status: fraiche?.status ?? 502, texte: 'Le site na pas repondu.', a: Number.POSITIVE_INFINITY }
   if (cache.size >= TAILLE_CACHE) cache.clear()
-  const fraiche = { status: page.status, texte: versTerminal(await page.text()), a: Date.now() }
-  cache.set(chemin, fraiche)
-  return fraiche
+  const copie = { status: fraiche.status, texte: versTerminal(await fraiche.text()), a: Date.now() }
+  cache.set(chemin, copie)
+  return copie
 }
 
 export default defineEventHandler(async (event) => {
