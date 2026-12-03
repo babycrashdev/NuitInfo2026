@@ -72,8 +72,12 @@
 
           env.extraFile = helpers;
 
+          # Source ici, pas seulement dans extraFile : extraFile n'est lu que par un shell
+          # interactif. shellHook tourne aussi pour `nix develop -c cmd` et `--command cmd`.
+          # Definir les fonctions ici est sur : rien n'est calcule, les calculs sont dans
+          # les corps de fonction, evalues a l'appel, quand le PATH des paquets existe.
           shellHook = ''
-            echo "node $(node -v) / npm $(npm -v) — source ${helpers} si les fonctions manquent"
+            source ${helpers}
           '';
         };
     in
