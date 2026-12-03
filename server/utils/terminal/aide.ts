@@ -16,6 +16,7 @@ export const ecranAide = (): string[] => {
     ['/salles/{slug}', 'Détail d\'une salle (slug: energie, climat, sante, communs)'],
     ['/pieces/{id}', 'Détail d\'une pièce (id: 1 à 12)'],
     ['/visite', 'Parcours guidé de 8 étapes chronologiques'],
+    ['/visite.anim', 'Visite animée : le serveur fluxe image par image (4,3 s)'],
     ['/aide', 'Cette page d\'aide'],
   ] as const
 

@@ -6,6 +6,9 @@ import { ajouter, lireBrouillon, reponseAjout } from '../utils/musee-ajout'
 
 // /api/* reste en JSON : le health affiche en texte ferait croire a une reponse JSON.
 const CHEMINS_API = /^\/api\//
+// Les reponses fluxees sont des routes Nitro, pas des ecrans : la negociation ne doit pas
+// les convertir en ecran 404.
+const CHEMINS_FLUX = /\.anim$/
 const CHEMIN_PIECES = '/pieces'
 
 export default defineEventHandler(async (event) => {
@@ -13,6 +16,7 @@ export default defineEventHandler(async (event) => {
   const chemin = getRequestURL(event).pathname
   const html = format === 'html'
   if (CHEMINS_API.test(chemin)) return
+  if (CHEMINS_FLUX.test(chemin)) return
   if (event.method === 'POST') {
     if (chemin !== CHEMIN_PIECES) return
     return reponseAjout(await ajouter(await lireBrouillon(event), event), html)

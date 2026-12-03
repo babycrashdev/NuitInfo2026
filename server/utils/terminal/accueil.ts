@@ -21,6 +21,7 @@ export const ecranAccueil = (): string[] => {
     ['/salles/{slug}', 'Détail d\'une salle', 'curl -sL https://nuitdelinfo.babycrash.fr/salles/climat'],
     ['/pieces/{id}', 'Détail d\'une pièce', 'curl -sL https://nuitdelinfo.babycrash.fr/pieces/9'],
     ['/visite', 'Parcours guidé 8 étapes', 'curl -sL https://nuitdelinfo.babycrash.fr/visite'],
+    ['/visite.anim', 'Visite animée, fluxée par le serveur', 'curl -sL https://nuitdelinfo.babycrash.fr/visite.anim'],
     ['/aide', 'Cette aide', 'curl -sL https://nuitdelinfo.babycrash.fr/aide'],
   ] as const
 
