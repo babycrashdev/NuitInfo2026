@@ -33,7 +33,7 @@ function openDoors() {
   state.value = 'opening'
   openTimer = setTimeout(() => {
     state.value = 'entered'
-  }, 1900)
+  }, 1500)
 }
 
 function replayEntrance() {
@@ -51,11 +51,24 @@ function handleKeydown(event: KeyboardEvent) {
   }
 }
 
+let prevHtmlOverflow = ''
+let prevBodyOverflow = ''
+let prevBodyMargin = ''
+
 onMounted(() => {
+  prevHtmlOverflow = document.documentElement.style.overflow
+  prevBodyOverflow = document.body.style.overflow
+  prevBodyMargin = document.body.style.margin
+  document.documentElement.style.overflow = 'hidden'
+  document.body.style.overflow = 'hidden'
+  document.body.style.margin = '0'
   window.addEventListener('keydown', handleKeydown)
 })
 
 onUnmounted(() => {
+  document.documentElement.style.overflow = prevHtmlOverflow
+  document.body.style.overflow = prevBodyOverflow
+  document.body.style.margin = prevBodyMargin
   window.removeEventListener('keydown', handleKeydown)
   if (openTimer) clearTimeout(openTimer)
 })
@@ -63,12 +76,21 @@ onUnmounted(() => {
 
 <template>
   <main class="casino-page" :style="parallaxStyle" @mousemove="handlePointerMove">
-    <!-- Fond intérieur (visible tout flou à travers les vitres, puis net une fois entré) -->
-    <section class="interior-backdrop" :class="{ 'is-entered': state === 'entered' }">
-      <div class="ambient-orb orb-gold" />
-      <div class="ambient-orb orb-crimson" />
-      <div class="ambient-orb orb-emerald" />
-      <div class="floor-horizon" />
+    <!-- Intérieur : hall d'accueil (avance ensuite clairement jusqu'au comptoir) -->
+    <section
+      class="interior-backdrop"
+      :class="{
+        'is-opening': state === 'opening',
+        'is-entered': state === 'entered',
+      }"
+    >
+      <img
+        src="/images/casino-lobby.png"
+        alt="Rotonde d'accueil du casino avec un agent d'accueil derrière son comptoir"
+        class="lobby-photo"
+        draggable="false"
+      >
+      <div class="lobby-vignette" />
 
       <button
         v-if="state === 'entered'"
@@ -93,7 +115,7 @@ onUnmounted(() => {
         <div class="scene-canvas">
           <!-- Illustration extérieure découpée exactement sur l'ouverture de la porte -->
           <img
-            src="/images/casino-exterior.jpg?v=2"
+            src="/images/casino-exterior.png"
             alt="Entrée extérieure du casino de nuit avec un vigile devant les marches"
             class="exterior-photo"
             draggable="false"
@@ -218,74 +240,65 @@ onUnmounted(() => {
 .casino-page {
   --px: 0;
   --py: 0;
-  position: relative;
-  width: 100vw;
-  height: 100vh;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
-  background: #0a070b;
+  background: #060407;
   color: #f4e6c8;
   font-family: 'Georgia', 'Times New Roman', serif;
   user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* =========================================================
-   FOND DERRIÈRE LA PORTE (transparaît très flou dans le verre)
+   INTÉRIEUR : HALL D'ACCUEIL + AVANCÉE NETTE SUR LE COMPTOIR
    ========================================================= */
 .interior-backdrop {
   position: absolute;
-  inset: -2%;
-  background: radial-gradient(ellipse at 50% 48%, #341d14 0%, #150b0e 58%, #070507 100%);
+  inset: 0;
+  background: #080507;
   overflow: hidden;
-  transform: translate3d(calc(var(--px) * -6px), calc(var(--py) * -4px), 0);
-  transition: transform 0.25s ease-out;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.ambient-orb {
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(48px);
+.lobby-photo {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 50%;
   pointer-events: none;
-  opacity: 0.82;
+  transform-origin: 50% 62%;
+  transform: scale(1);
+  filter: brightness(0.76) contrast(1.04);
+  transition:
+    transform 1.8s cubic-bezier(0.22, 0.82, 0.28, 1) 0.9s,
+    filter 1.2s ease 0.35s;
+  will-change: transform, filter;
 }
 
-.orb-gold {
-  width: 46vw;
-  height: 46vw;
-  max-width: 600px;
-  max-height: 600px;
-  top: 18%;
-  left: 50%;
-  transform: translateX(-50%);
-  background: radial-gradient(circle, rgba(255, 200, 96, 0.56), transparent 68%);
+/* Une fois les portes franchies, on s'avance franchement jusqu'au comptoir ACCUEIL */
+.interior-backdrop.is-opening .lobby-photo,
+.interior-backdrop.is-entered .lobby-photo {
+  transform: scale(1.28);
+  filter: brightness(1) contrast(1.04);
 }
 
-.orb-crimson {
-  width: 34vw;
-  height: 34vw;
-  max-width: 440px;
-  max-height: 440px;
-  bottom: 10%;
-  left: 26%;
-  background: radial-gradient(circle, rgba(186, 36, 54, 0.42), transparent 70%);
-}
-
-.orb-emerald {
-  width: 30vw;
-  height: 30vw;
-  max-width: 400px;
-  max-height: 400px;
-  bottom: 14%;
-  right: 24%;
-  background: radial-gradient(circle, rgba(32, 124, 92, 0.28), transparent 70%);
-}
-
-.floor-horizon {
+.lobby-vignette {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 22vh;
-  background: linear-gradient(to top, rgba(6, 4, 6, 0.9), transparent);
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    transparent 52%,
+    rgba(6, 3, 5, 0.42) 100%
+  );
 }
 
 .replay-btn {
@@ -313,7 +326,7 @@ onUnmounted(() => {
 }
 
 /* =========================================================
-   SCÈNE EXTÉRIEURE ILLUSTRÉE & AVANCÉE VERS LA PORTE
+   SCÈNE EXTÉRIEURE ILLUSTRÉE & TRAVERSÉE DE LA PORTE
    ========================================================= */
 .entrance-viewport {
   position: absolute;
@@ -332,25 +345,27 @@ onUnmounted(() => {
   justify-content: center;
   width: 100%;
   height: 100%;
-  transform-origin: 50% 59.25%;
+  transform-origin: 50% 57.68%;
   transform: scale(1);
+  /* 1) Les portes s'ouvrent d'abord (0.28s), 2) On franchit le seuil rapidement */
   transition:
-    transform 1.75s cubic-bezier(0.32, 0.08, 0.22, 1) 0.22s,
-    opacity 0.55s ease 1.32s;
+    transform 1.15s cubic-bezier(0.36, 0.04, 0.25, 1) 0.28s,
+    opacity 0.45s ease 1s;
   will-change: transform, opacity;
 }
 
 .entrance-viewport.is-opening .corridor-rig {
-  transform: scale(5.4);
+  transform: scale(4.2);
   opacity: 0;
   pointer-events: none;
 }
 
-/* Boîte exacte 1376x768 en cover pour aligner image et porte au pixel près */
+/* Ratio 16:9 exact (1376x768) ajusté au viewport sans aucun scroll */
 .scene-canvas {
   position: relative;
-  width: max(100vw, calc(100vh * 1376 / 768));
-  height: max(100vh, calc(100vw * 768 / 1376));
+  aspect-ratio: 1376 / 768;
+  width: max(100%, calc(100vh * 1376 / 768));
+  height: max(100%, calc(100vw * 768 / 1376));
   flex-shrink: 0;
 }
 
@@ -362,6 +377,7 @@ onUnmounted(() => {
   height: 100%;
   display: block;
   object-fit: cover;
+  filter: contrast(1.04);
   pointer-events: none;
   clip-path: polygon(
     evenodd,
@@ -370,23 +386,23 @@ onUnmounted(() => {
     100% 100%,
     0% 100%,
     0% 0%,
-    41.21% 37.63%,
-    58.72% 37.63%,
-    58.72% 80.86%,
-    41.21% 80.86%,
-    41.21% 37.63%
+    40.92% 34.44%,
+    59.08% 34.44%,
+    59.08% 81.18%,
+    40.92% 81.18%,
+    40.92% 34.44%
   );
 }
 
 /* =========================================================
-   DOUBLE PORTE VITRÉE FLOUE 3D (ALIGNÉE DANS LE CADRE DE L'ILLUSTRATION)
+   DOUBLE PORTE VITRÉE FLOUE 3D (ALIGNÉE DANS L'ENCADREMENT)
    ========================================================= */
 .doorway {
   position: absolute;
-  left: 41.21%;
-  top: 37.63%;
-  width: 17.51%;
-  height: 43.23%;
+  left: 40.92%;
+  top: 34.44%;
+  width: 18.17%;
+  height: 46.74%;
   cursor: pointer;
   outline: none;
   perspective: 950px;
@@ -418,7 +434,7 @@ onUnmounted(() => {
   width: calc(50% - 1px);
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 1.2s cubic-bezier(0.22, 0.9, 0.28, 1);
+  transition: transform 0.95s cubic-bezier(0.22, 0.9, 0.28, 1);
   will-change: transform;
 }
 
@@ -450,12 +466,12 @@ onUnmounted(() => {
 
 .entrance-viewport.is-opening .door-left {
   transform: rotateY(90deg);
-  transition: transform 1.15s cubic-bezier(0.18, 0.88, 0.24, 1);
+  transition: transform 0.95s cubic-bezier(0.18, 0.88, 0.24, 1);
 }
 
 .entrance-viewport.is-opening .door-right {
   transform: rotateY(-90deg);
-  transition: transform 1.15s cubic-bezier(0.18, 0.88, 0.24, 1);
+  transition: transform 0.95s cubic-bezier(0.18, 0.88, 0.24, 1);
 }
 
 .door-body {
@@ -475,16 +491,15 @@ onUnmounted(() => {
 }
 
 .rail-top {
-  height: 11%;
+  height: 10%;
   border-bottom: 1px solid rgba(226, 182, 94, 0.35);
 }
 
 .rail-bottom {
-  height: 17%;
+  height: 16%;
   border-top: 1px solid rgba(226, 182, 94, 0.35);
 }
 
-/* Vitre transparente très floue + reflet dynamique au curseur */
 .door-glass {
   position: relative;
   flex: 1;
