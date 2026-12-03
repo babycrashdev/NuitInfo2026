@@ -7,7 +7,7 @@ export default defineNuxtConfig({
   // terminal et ne connait rien du musee, tout passe par le bloc terminal ci-dessous.
   modules: ['./terminal'],
   terminal: {
-    racine: ['.defi-page', '.museum-showcase', '.intro-overlay', '.terminal-section'],
+    racine: ['.defi-page', '.museum-showcase', '.intro-overlay', '.terminal-section', '.story-stage', '.newspaper-page'],
     raccourcis: { '/site': '/defis/musee' },
   },
 

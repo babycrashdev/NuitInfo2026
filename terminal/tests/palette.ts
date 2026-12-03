@@ -16,11 +16,11 @@ const feuille = ['../../app/layouts/default.vue', '../../app/pages/defis/musee.v
 const { styleDe, parCle } = terminalLireCss(`<style>${feuille}</style>`)
 
 const ATTENDUES: [string, string[], string, string][] = [
-  ['border', ['panel'], '#00f5d4', 'bordure des panneaux (var --border du layout)'],
-  ['border', ['solid'], '#00f5d4', 'bordure solide de la planche'],
-  ['border', ['terminal-section'], '#00f5d4', 'bordure de la section terminal (hex litteral)'],
-  ['color', ['periode'], '#00f5d4', 'couleur de la periode du musee'],
-  ['color', ['lead'], '#94a3b8', 'couleur du texte discret (var --muted)'],
+  ['border', ['panel'], '#222226', 'bordure des panneaux (var --border du layout)'],
+  ['border', ['solid'], '#222226', 'bordure solide de la planche'],
+  ['border', ['terminal-section'], '#222226', 'bordure de la section terminal (hex litteral)'],
+  ['color', ['periode'], '#38bdf8', 'couleur de la periode du musee'],
+  ['color', ['lead'], '#71717a', 'couleur du texte discret (var --muted)'],
   ['font-weight', ['periode'], '600', 'periode en demi-gras'],
   ['text-transform', ['maj'], 'uppercase', 'planche : majuscules'],
   ['text-decoration', ['sou'], 'underline', 'planche : soulignage'],

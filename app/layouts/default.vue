@@ -5,10 +5,7 @@ import { CHALLENGES } from '~/utils/challenges'
 const route = useRoute()
 const isMobileMenuOpen = ref(false)
 
-// L'intro plein écran (/) masque le bandeau pour préserver l'effet de téléportation
 const isIntroRoute = computed(() => route.path === '/')
-
-// Décalage du conteneur principal sur /defis pour que le scroll snap ne passe pas sous le bandeau gauche
 const isMuseumRoute = computed(() => route.path === '/defis')
 </script>
 
@@ -18,13 +15,13 @@ const isMuseumRoute = computed(() => route.path === '/defis')
     <button
       v-if="!isIntroRoute"
       class="mobile-toggle"
-      aria-label="Ouvrir la liste des défis"
+      aria-label="Ouvrir la navigation"
       @click="isMobileMenuOpen = !isMobileMenuOpen"
     >
-      {{ isMobileMenuOpen ? '[X] FERMER' : '[=] DÉFIS' }}
+      {{ isMobileMenuOpen ? 'Fermer' : 'Index' }}
     </button>
 
-    <!-- BANDEAU LATÉRAL GAUCHE DES DÉFIS -->
+    <!-- BANDEAU LATÉRAL GAUCHE -->
     <aside
       v-if="!isIntroRoute"
       class="left-sidebar"
@@ -32,10 +29,9 @@ const isMuseumRoute = computed(() => route.path === '/defis')
     >
       <div class="sidebar-header">
         <NuxtLink to="/" class="brand" @click="isMobileMenuOpen = false">
-          <span class="brand-dot" />
-          <span>NUIT DE L'INFO</span>
+          NUIT DE L'INFO
         </NuxtLink>
-        <div class="edition-tag">20ÈME ÉDITION // 2046</div>
+        <div class="edition-tag">20e Édition · 2046</div>
       </div>
 
       <nav class="sidebar-nav" aria-label="Navigation principale">
@@ -44,12 +40,11 @@ const isMuseumRoute = computed(() => route.path === '/defis')
           class="nav-item museum-link"
           @click="isMobileMenuOpen = false"
         >
-          <span class="nav-icon">★</span>
-          <span>MUSÉE 2046</span>
+          Musée de l'Humanité
         </NuxtLink>
 
         <div class="sidebar-section-title">
-          &gt; DÉFIS RELEVÉS ({{ CHALLENGES.length }})
+          Archives ({{ CHALLENGES.length }})
         </div>
 
         <div class="challenges-list">
@@ -60,7 +55,7 @@ const isMuseumRoute = computed(() => route.path === '/defis')
             class="challenge-item"
             @click="isMobileMenuOpen = false"
           >
-            <span class="challenge-num">#{{ String(idx + 1).padStart(2, '0') }}</span>
+            <span class="challenge-num">{{ String(idx + 1).padStart(2, '0') }}</span>
             <span class="challenge-name">{{ challenge.title }}</span>
           </NuxtLink>
         </div>
@@ -68,7 +63,7 @@ const isMuseumRoute = computed(() => route.path === '/defis')
 
       <div class="sidebar-footer">
         <NuxtLink to="/" class="reboot-link" @click="isMobileMenuOpen = false">
-          &lt;&lt; REJOUER L'INTRO
+          ← Saut temporel
         </NuxtLink>
       </div>
     </aside>
@@ -89,23 +84,23 @@ const isMuseumRoute = computed(() => route.path === '/defis')
 </template>
 
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
   color-scheme: dark;
-  --bg: #070811;
-  --surface: #0f1224;
+  --bg: #09090b;
+  --surface: #0e0e11;
+  --border: #222226;
+  --text: #f4f4f5;
+  --muted: #71717a;
+  --accent: #38bdf8;
+  --sidebar-width: 260px;
+  /* Palette de l’ancienne DA, reprise par les pages defis (musee, exemple, planche). */
   --panel-alt: #141830;
-  --border: #00f5d4;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --accent: #00f5d4;
-  /* Reprises de l'ancienne palette, gardees par les pages defis (musee, exemple, planche). */
   --ok: #34d399;
-  --accent-soft: rgba(0, 245, 212, 0.14);
+  --accent-soft: rgba(56, 189, 248, 0.14);
   --pink: #ff2a85;
   --yellow: #fee440;
-  --sidebar-width: 280px;
 }
 
 * {
@@ -118,8 +113,8 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: 'VT323', monospace;
-  -webkit-font-smoothing: none;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
   line-height: 1.5;
 }
 
@@ -131,9 +126,10 @@ a {
 .layout {
   min-height: 100vh;
   display: flex;
+  background: var(--bg);
 }
 
-/* BANDEAU GAUCHE PIXEL ART */
+/* BANDEAU GAUCHE */
 .left-sidebar {
   position: fixed;
   top: 0;
@@ -141,155 +137,137 @@ a {
   bottom: 0;
   width: var(--sidebar-width);
   background: var(--surface);
-  border-right: 4px solid var(--border);
-  box-shadow: 6px 0 0 #000000;
+  border-right: 1px solid var(--border);
   z-index: 80;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 1.25rem 1rem;
+  padding: 1.75rem 1.25rem;
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--accent) var(--bg);
+  scrollbar-width: none;
+}
+
+.left-sidebar::-webkit-scrollbar {
+  display: none;
 }
 
 .sidebar-header {
-  border-bottom: 3px solid rgba(0, 245, 212, 0.25);
-  padding-bottom: 1rem;
-  margin-bottom: 1rem;
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
 }
 
 .brand {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 0.72rem;
-  color: var(--accent);
-  text-shadow: 2px 2px 0 #000;
-}
-
-.brand-dot {
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  background: var(--pink);
-  box-shadow: 0 0 8px var(--pink);
+  display: block;
+  font-weight: 600;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: var(--text);
 }
 
 .edition-tag {
-  margin-top: 0.65rem;
-  display: inline-block;
-  padding: 0.25rem 0.5rem;
-  background: var(--bg);
-  border: 2px solid var(--pink);
-  font-family: 'Press Start 2P', monospace;
-  font-size: 0.52rem;
-  color: var(--yellow);
+  margin-top: 0.35rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
 }
 
 .sidebar-nav {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.25rem;
 }
 
 .museum-link {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.75rem 0.85rem;
-  background: var(--bg);
-  border: 2px solid var(--yellow);
-  box-shadow: 3px 3px 0 #000;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 0.65rem;
-  color: var(--yellow);
-  transition: transform 0.1s steps(2), background 0.1s steps(2);
+  display: block;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--text);
+  transition: border-color 0.2s ease, background 0.2s ease;
 }
 
 .museum-link:hover,
 .museum-link.router-link-exact-active {
-  background: var(--yellow);
-  color: #070811;
-  transform: translate(-1px, -1px);
+  background: #18181b;
+  border-color: var(--accent);
 }
 
 .sidebar-section-title {
-  margin-top: 1rem;
-  margin-bottom: 0.35rem;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 0.56rem;
-  color: var(--pink);
-  letter-spacing: 0.04em;
+  margin-top: 1.75rem;
+  margin-bottom: 0.5rem;
+  padding-left: 0.5rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
 }
 
 .challenges-list {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.15rem;
 }
 
 .challenge-item {
   display: flex;
-  align-items: flex-start;
-  gap: 0.6rem;
-  padding: 0.65rem 0.75rem;
-  background: var(--panel-alt);
-  border: 2px solid rgba(0, 245, 212, 0.3);
-  box-shadow: 3px 3px 0 #000;
-  transition: all 0.1s steps(2);
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 6px;
+  transition: background 0.15s ease;
 }
 
 .challenge-item:hover,
 .challenge-item.router-link-active {
-  border-color: var(--accent);
-  background: rgba(0, 245, 212, 0.14);
-  transform: translate(2px, 0);
+  background: #18181b;
 }
 
 .challenge-num {
-  font-family: 'Press Start 2P', monospace;
-  font-size: 0.55rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.challenge-item.router-link-active .challenge-num {
   color: var(--accent);
-  padding-top: 0.25rem;
 }
 
 .challenge-name {
-  font-size: 1.3rem;
-  line-height: 1.2;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.challenge-item:hover .challenge-name,
+.challenge-item.router-link-active .challenge-name {
   color: var(--text);
 }
 
-.challenge-item.router-link-active .challenge-name {
-  color: var(--yellow);
-}
-
 .sidebar-footer {
-  margin-top: 1.25rem;
-  padding-top: 0.9rem;
-  border-top: 2px dashed rgba(0, 245, 212, 0.3);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
 }
 
 .reboot-link {
   display: block;
-  text-align: center;
-  padding: 0.6rem;
-  background: var(--bg);
-  border: 2px solid var(--muted);
-  font-family: 'Press Start 2P', monospace;
-  font-size: 0.55rem;
+  padding: 0.5rem 0.6rem;
+  font-size: 0.78rem;
   color: var(--muted);
-  transition: all 0.1s steps(2);
+  transition: color 0.15s ease;
 }
 
 .reboot-link:hover {
-  border-color: var(--pink);
-  color: var(--pink);
+  color: var(--text);
 }
 
-/* ZONE DE CONTENU À DROITE DU BANDEAU */
+/* ZONE DE CONTENU */
 .main-wrapper {
   flex: 1;
   margin-left: var(--sidebar-width);
@@ -306,25 +284,25 @@ a {
 }
 
 .page-container {
-  max-width: 980px;
+  max-width: 920px;
   margin: 0 auto;
-  padding: 2.5rem 2rem 4rem;
+  padding: 3rem 2.5rem 5rem;
 }
 
 /* RESPONSIVE MOBILE */
 .mobile-toggle {
   display: none;
   position: fixed;
-  bottom: 1rem;
-  left: 1rem;
+  bottom: 1.25rem;
+  left: 1.25rem;
   z-index: 95;
-  padding: 0.7rem 1rem;
-  background: var(--pink);
-  color: #fff;
-  border: 3px solid #fff;
-  box-shadow: 4px 4px 0 #000;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 0.65rem;
+  padding: 0.6rem 1rem;
+  background: #18181b;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -335,7 +313,7 @@ a {
 
   .left-sidebar {
     transform: translateX(-105%);
-    transition: transform 0.2s steps(4);
+    transition: transform 0.25s ease;
   }
 
   .left-sidebar.is-open {
