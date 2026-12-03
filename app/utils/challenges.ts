@@ -19,4 +19,11 @@ export const CHALLENGES: ChallengeMeta[] = [
     author: 'Équipe Prépa',
     status: 'done',
   },
+  {
+    slug: 'musee',
+    title: 'Musée des réussites humaines',
+    description: 'Quatre salles, 2006–2046 : le même musée en web et en terminal (curl), avec ajouts des visiteurs.',
+    author: 'Équipe NuitInfo',
+    status: 'wip',
+  },
 ]
