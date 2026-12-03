@@ -71,9 +71,7 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: '4.170.0'
-          # Nitro (preset cloudflare_module) ne laisse pas de "main" dans wrangler.jsonc :
-          # le script et les fichiers statiques sont passes ici, comme dans .output/nitro.json.
-          command: deploy .output/server/index.mjs --assets .output/public
+          command: deploy
 
   deploy-preview:
     name: Deploy Preview (test_* branch)
