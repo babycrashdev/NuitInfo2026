@@ -1,4 +1,3 @@
-import type { H3Event } from 'h3'
 import { clip, stripAnsi, WIDTH } from '#shared/utils/text'
 import { wantsText } from '../utils/client'
 import { chargerEtat } from '../utils/musee-kv'
@@ -19,23 +18,17 @@ const DUREE_CACHE = 30_000
 const TAILLE_CACHE = 24
 const cache = new Map<string, { status: number, texte: string, a: number }>()
 
-const copieDe = async (event: H3Event, chemin: string) => {
+const copieDe = async (chemin: string) => {
   const connue = cache.get(chemin)
   if (connue && Date.now() - connue.a < DUREE_CACHE) return connue
-  // Le self-fetch repart sans parametre, en UA navigateur : avec l'UA du client et
-  // ?format=txt, la requete interne serait servie en texte par ce middleware, donc se
-  // rappelait elle-meme. Le navigateur annonce du HTML, la boucle s'arrete la.
+  // localFetch appelle le handler de l'app Nuxt dans le meme processus (node-mock-http) :
+  // pas de requete reseau, pas de localhost, pas d'entree d'isolate. En UA navigateur +
+  // accept: text/html, la requete interne est prise pour un navigateur par la negociation
+  // ci-dessous, donc elle sort du middleware et rend du HTML : la boucle s'arrete la.
   // shortcut: les parametres de page sont ignores cote terminal, a propager si une page en a besoin.
-  const page = await fetch(`${getRequestURL(event).origin}${chemin}`, {
+  const fraiche = await useNitroApp().localFetch(chemin, {
     headers: { 'user-agent': 'Mozilla/5.0', accept: 'text/html' },
   }).catch(() => null)
-  // Sur workerd, la premiere requete d'un isolate froid peut repondre 404 avant que Nuxt
-  // ait enregistre ses routes : un seul rappel, la 2e tentative trouve la page.
-  const fraiche = page?.status === 404
-    ? await fetch(`${getRequestURL(event).origin}${chemin}`, {
-        headers: { 'user-agent': 'Mozilla/5.0', accept: 'text/html' },
-      }).catch(() => page)
-    : page
   // Le 404 du site est une page comme une autre : elle est convertie, le jury ne lit jamais
   // de JSON. Seuls les 5xx et les echecs de fetch sont une reponse d'erreur.
   if (!fraiche || fraiche.status >= 500)
@@ -61,7 +54,7 @@ export default defineEventHandler(async (event) => {
   if (html || !wantsText(getHeader(event, 'user-agent'), getHeader(event, 'accept'), format)) return
 
   const chemin = RACCOURCIS.get(pathname) ?? pathname
-  const { status, texte } = await copieDe(event, chemin)
+  const { status, texte } = await copieDe(chemin)
   const corps = color === 'never' ? stripAnsi(texte) : texte
   return new Response(`${corps.split('\n').map(l => clip(l, WIDTH)).join('\n')}\n`, {
     status,
