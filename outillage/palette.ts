@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { lireFeuille } from '../server/utils/feuille-css.ts'
 import { sgr256 } from '../shared/utils/palette.ts'
 
-const feuille = ['../app/layouts/default.vue', '../app/pages/defis/musee.vue', '../app/pages/index.vue']
+const feuille = ['../app/layouts/default.vue', '../app/pages/defis/musee.vue', '../app/pages/index.vue', '../app/pages/defis/lecture-css.vue']
   .map((chemin) => {
     const fichier = readFileSync(new URL(chemin, import.meta.url), 'utf8')
     const styles = [...fichier.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])
@@ -23,6 +23,8 @@ const ATTENDUES: [string, string[], string, string][] = [
   ['color', ['muted'], '#94a3b8', 'couleur du texte discret'],
   ['color', ['visiteur'], '#38bdf8', 'couleur des pieces ajoutees'],
   ['text-transform', ['tag'], 'uppercase', 'statuts en majuscules'],
+  ['border', ['solid'], '#24304a', 'bordure solide de la planche'],
+  ['text-decoration', ['sou'], 'underline', 'soulignage de la planche'],
 ]
 
 let echecs = 0
@@ -39,5 +41,11 @@ for (const [propriete, classes, attendu, quoi] of ATTENDUES) {
 
 const classesAvecBordure = [...parCle].filter(([, s]) => s.border || s['border-color']).map(([c]) => c)
 console.log(`${classesAvecBordure.length} classes bordees dans le CSS : ${classesAvecBordure.join(' ')}`)
-console.log(echecs ? `${echecs} valeur(s) introuvable(s) dans le CSS` : 'lecteur CSS aligne sur le site')
-process.exit(echecs ? 1 : 0)
+// Aucun code ANSI ne doit naitre d'une valeur non hex (mot-cle, rgb(), gradient).
+const codesFautifs = [...parCle]
+  .flatMap(([c, s]) => [s.color, s.border, s['border-color']].map((v) => [c, v] as const))
+  .filter(([, v]) => v && v.startsWith('#') && sgr256(v.split(' ').find((x) => x.startsWith('#')) ?? '') === null)
+  .map(([c]) => c)
+if (codesFautifs.length) console.log(`FAUX  hex malforme sur : ${codesFautifs.join(' ')}`)
+console.log(echecs + codesFautifs.length ? `${echecs + codesFautifs.length} valeur(s) introuvable(s) dans le CSS` : 'lecteur CSS aligne sur le site')
+process.exit(echecs + codesFautifs.length ? 1 : 0)

@@ -16,6 +16,7 @@ export type Style = Partial<{
   'border-top': string
   'border-bottom': string
   'font-weight': string
+  'font-style': string
   'text-transform': string
   'text-decoration': string
 }>
@@ -29,6 +30,7 @@ const PROPRIES = Object.keys({
   'border-top': '',
   'border-bottom': '',
   'font-weight': '',
+  'font-style': '',
   'text-transform': '',
   'text-decoration': '',
 }) as (keyof Style)[]

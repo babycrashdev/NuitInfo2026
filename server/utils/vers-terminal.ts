@@ -17,28 +17,32 @@ type Formateur = (e: Noeud, walk: Walk, b: Constructeur, o: Record<string, numbe
 type Liseur = (balise: string, classes: string[]) => Style
 
 const GRAS = '\x1b[1m'
+const ITALIQUE = '\x1b[3m'
 const SOULIGNE = '\x1b[4m'
+const BARRE = '\x1b[9m'
 const LARGEUR_INTERIEURE = WIDTH - 4 // 76 : '│ ' et ' │' prennent les 4 colonnes du cadre
 
 const classesDe = (elem: Noeud): string[] => (elem.attribs.class ?? '').split(/\s+/).filter(Boolean)
 
-// `#rgb`, `#rrggbb` et `#rrggbbaa` : la feuille est deja resolue (var() -> hex).
-const hexDe = (valeur?: string): string => {
-  const trouvee = valeur ? /#([0-9a-f]{3,8})\b/i.exec(valeur)?.[1] : undefined
-  if (!trouvee) return ''
-  const h = trouvee.length === 8 ? trouvee.slice(0, 6) : trouvee
-  return h.length === 3 ? `#${[...h].map((c) => c + c).join('')}` : `#${h}`
+// Le HTML ne met aucun espace entre deux elements en ligne (.annee puis le titre) : seul
+// addLiteral en laisse un passer. Pas devant la ponctuation : `fin.` deviendrait `fin .`.
+const aEspaceApres = (elem: Noeud): boolean => {
+  const suite = elem.next
+  return suite?.name ? true : suite?.data ? /^[0-9a-zà-ÿ]/i.test(suite.data) : false
 }
+
+// Les transformations de texte ne touchent jamais les codes ANSI : les monter d'abord.
+const transformer = (texte: string, surTexte: (s: string) => string): string =>
+  texte.replace(/\x1b\[[0-9;]*m|[^\x1b]+/g, (partie) => (partie.charCodeAt(0) === 27 ? partie : surTexte(partie)))
 
 const teinteDe = (s: Style): string =>
-  (hexDe(s.color) ? couleur(hexDe(s.color)) : '') +
+  couleur(s.color ?? '') +
   (/^(bold|bolder|[6-9]00)$/.test(s['font-weight'] ?? '') ? GRAS : '') +
-  ((s['text-decoration'] ?? '').includes('underline') ? SOULIGNE : '')
+  (s['font-style'] === 'italic' ? ITALIQUE : '') +
+  ((s['text-decoration'] ?? '').includes('underline') ? SOULIGNE : '') +
+  ((s['text-decoration'] ?? '').includes('line-through') ? BARRE : '')
 
-const traitDe = (s: Style): string => {
-  const hex = hexDe(s.border) || hexDe(s['border-color'])
-  return hex ? couleur(hex) : ''
-}
+const traitDe = (s: Style): string => couleur(s.border ?? '') || couleur(s['border-color'] ?? '')
 
 // Bordures CSS -> box-drawing. Le premier ligne du bloc fait titre du cadre, les regles
 // border-top / border-bottom deviennent des filets pleine largeur.
@@ -83,18 +87,18 @@ const blocStyle = (styleDe: Liseur): Formateur => (elem, walk, builder, opts) =>
 const inlineStyle = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
   const style = styleDe(elem.name, classesDe(elem))
   const teinte = teinteDe(style)
-  const majuscules = style['text-transform'] === 'uppercase'
-  if (majuscules) builder.pushWordTransform((t) => t.toUpperCase())
+  const casse = style['text-transform']
+  const transformerTexte = casse === 'uppercase'
+    ? (s: string) => s.toUpperCase()
+    : casse === 'capitalize'
+      ? (s: string) => s.replace(/(^|[\s(«"])([^\s(«"])/g, (_, avant: string, lettre: string) => avant + lettre.toUpperCase())
+      : undefined
+  if (transformerTexte) builder.pushWordTransform((t) => transformer(t, transformerTexte))
   if (teinte) builder.addInline(teinte)
   walk(elem.children, builder)
   if (teinte) builder.addInline(REINITIALISER)
-  if (majuscules) builder.popWordTransform()
-  // Le HTML ne met aucun espace entre un span et ce qui le suit (.annee puis le titre) :
-  // addInline normalise les espaces, seul addLiteral en laisse un passer. Pas devant la
-  // ponctuation : `fin.` deviendrait `fin .`.
-  const suite = elem.next
-  const aEspace = suite?.name ? true : suite?.data ? /^[0-9a-zà-ÿ]/i.test(suite.data) : false
-  if (aEspace) builder.addLiteral(' ')
+  if (transformerTexte) builder.popWordTransform()
+  if (aEspaceApres(elem)) builder.addLiteral(' ')
 }
 
 const lien = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
@@ -110,6 +114,7 @@ const lien = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
   walk(elem.children, builder)
   if (teinte) builder.addInline(REINITIALISER)
   if (cible) builder.addLiteral(cible)
+  if (aEspaceApres(elem)) builder.addLiteral(' ')
   builder.closeBlock({
     trailingLineBreaks: encadre ? 1 : 0,
     blockTransform: encadre ? (t) => habillage(t, style) : undefined,

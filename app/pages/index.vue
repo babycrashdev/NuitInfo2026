@@ -8,6 +8,7 @@ const CHEMINS_TERMINAL = [
   { url: '/site', quoi: 'le musée des réussites humaines' },
   { url: '/defis/musee', quoi: 'le musée, page officielle' },
   { url: '/defis/exemple', quoi: 'page de démonstration' },
+  { url: '/defis/lecture-css', quoi: 'planche d’essai du rendu terminal' },
 ]
 </script>
 
