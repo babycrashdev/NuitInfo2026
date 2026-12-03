@@ -90,7 +90,7 @@ export const terminalLireCss = (html: string, cssExterne = '') => {
       const cle = propre.startsWith('.') ? propre.slice(1) : propre.toLowerCase()
       // Une regle peut declarer ses propres variables (--neon-cyan sur .intro-overlay) :
       // elles entrent dans la table, les regles lues apres peuvent s'en servir.
-      for (const [, nom, valeur] of corps.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) variables.set(nom, valeur.trim())
+      for (const [, nom, valeur] of corps.matchAll(/(--[\w-]+)\s*:\s*([^;]+)/g)) if (nom && valeur) variables.set(nom, valeur.trim())
       const style = declarationsDe(corps, variables)
       if (!Object.keys(style).length) continue
       if (!parCle.has(cle)) ordre.push(cle)
