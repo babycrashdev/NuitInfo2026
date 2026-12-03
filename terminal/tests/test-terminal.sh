@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Batterie de mesures du serveur local (port 3999, build NITRO_PRESET=node-server).
-# bash outillage/test-terminal.sh
+# bash terminal/tests/test-terminal.sh
 S=http://127.0.0.1:3999
 W=$(mktemp -d)
 
@@ -30,6 +30,13 @@ echo "--- UA navigateur ---"
 for c in "/" "/defis/musee"; do
   curl -s -o "$W/out" -D "$W/head" -A "Mozilla/5.0" -H "Accept: text/html" "$S$c"
   mesure "$W/out" "$W/head" "UA navigateur $c"
+done
+
+echo "--- assets et API non convertis ---"
+A=$(curl -s -A "Mozilla/5.0" -H "Accept: text/html" "$S/" | grep -o "/_nuxt/[A-Za-z0-9_-]*\.js" | head -1)
+for c in "$A" "/api/pieces"; do
+  curl -s -o "$W/out" -D "$W/head" "$S$c"
+  echo "  $c : $(grep -i '^content-type:' "$W/head" | head -1 | tr -d '\r')"
 done
 
 echo "--- cache /defis/musee (3 requetes) ---"

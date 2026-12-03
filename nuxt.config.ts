@@ -3,6 +3,14 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-02',
   devtools: { enabled: true },
 
+  // Le terminal texte (curl) est greffe ici : le repertoire terminal/ ne contient que du
+  // terminal et ne connait rien du musee, tout passe par le bloc terminal ci-dessous.
+  modules: ['./terminal'],
+  terminal: {
+    racine: '.defi-page',
+    raccourcis: { '/site': '/defis/musee' },
+  },
+
   nitro: {
     preset: 'cloudflare_module',
     cloudflare: {

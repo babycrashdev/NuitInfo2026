@@ -1,6 +1,6 @@
-import { WIDTH, clip, pad, stripAnsi } from '#shared/utils/text'
-import { REINITIALISER, couleur } from '#shared/utils/palette'
-import { lireFeuille, type Style } from './feuille-css'
+import { terminalLargeur, terminalCoupe, terminalPadded, terminalSansAnsi } from 'terminal-utils/text'
+import { terminalReinit, terminalSgr } from 'terminal-utils/palette'
+import { terminalLireCss, type StyleTerminal } from 'terminal-utils/feuille-css'
 import { convert } from 'html-to-text'
 
 type Noeud = { name: string, children: unknown[], attribs: Record<string, string>, data?: string, next?: Noeud }
@@ -14,13 +14,20 @@ type Constructeur = {
 }
 type Walk = (c: unknown, b: Constructeur) => void
 type Formateur = (e: Noeud, walk: Walk, b: Constructeur, o: Record<string, number>) => void
-type Liseur = (balise: string, classes: string[]) => Style
+type Liseur = (balise: string, classes: string[]) => StyleTerminal
 
 const GRAS = '\x1b[1m'
 const ITALIQUE = '\x1b[3m'
 const SOULIGNE = '\x1b[4m'
 const BARRE = '\x1b[9m'
-const LARGEUR_INTERIEURE = WIDTH - 4 // 76 : '│ ' et ' │' prennent les 4 colonnes du cadre
+// Regles du terminal, posee a chaque requete par le middleware depuis les options du module
+// (terminal/index.ts) : largeur de l'ecran, et racine du document a rendre.
+let configuration = { largeur: terminalLargeur, racine: null as string | null }
+export const configurerTerminal = (c: { largeur?: number, racine?: string | null }) => {
+  configuration = { largeur: c.largeur ?? terminalLargeur, racine: c.racine ?? null }
+}
+// 76 a 80 colonnes : '│ ' et ' │' prennent les 4 colonnes du cadre.
+const interieure = () => configuration.largeur - 4
 
 const classesDe = (elem: Noeud): string[] => (elem.attribs.class ?? '').split(/\s+/).filter(Boolean)
 
@@ -35,38 +42,38 @@ const aEspaceApres = (elem: Noeud): boolean => {
 const transformer = (texte: string, surTexte: (s: string) => string): string =>
   texte.replace(/\x1b\[[0-9;]*m|[^\x1b]+/g, (partie) => (partie.charCodeAt(0) === 27 ? partie : surTexte(partie)))
 
-const teinteDe = (s: Style): string =>
-  couleur(s.color ?? '') +
+const teinteDe = (s: StyleTerminal): string =>
+  terminalSgr(s.color ?? '') +
   (/^(bold|bolder|[6-9]00)$/.test(s['font-weight'] ?? '') ? GRAS : '') +
   (s['font-style'] === 'italic' ? ITALIQUE : '') +
   ((s['text-decoration'] ?? '').includes('underline') ? SOULIGNE : '') +
   ((s['text-decoration'] ?? '').includes('line-through') ? BARRE : '')
 
-const traitDe = (s: Style): string => couleur(s.border ?? '') || couleur(s['border-color'] ?? '')
+const traitDe = (s: StyleTerminal): string => terminalSgr(s.border ?? '') || terminalSgr(s['border-color'] ?? '')
 
 // Bordures CSS -> box-drawing. Le premier ligne du bloc fait titre du cadre, les regles
 // border-top / border-bottom deviennent des filets pleine largeur.
-const habillage = (texte: string, s: Style): string => {
-  const filet = (c: string) => traitDe(s) + c + REINITIALISER
-  const haut = s['border-top'] ? [filet('─'.repeat(WIDTH))] : []
-  const bas = s['border-bottom'] ? [filet('─'.repeat(WIDTH))] : []
+const habillage = (texte: string, s: StyleTerminal): string => {
+  const filet = (c: string) => traitDe(s) + c + terminalReinit
+  const haut = s['border-top'] ? [filet('─'.repeat(configuration.largeur))] : []
+  const bas = s['border-bottom'] ? [filet('─'.repeat(configuration.largeur))] : []
   // Les espaces vides que html-to-text laisse en tete et en queue du bloc ne passent pas
   // dans un cadre : elles donneraient des lignes vides encadrees.
   let lignes = texte.trim().split('\n')
-  while (lignes.length && !stripAnsi(lignes[0] ?? '').trim()) lignes.shift()
-  while (lignes.length && !stripAnsi(lignes[lignes.length - 1] ?? '').trim()) lignes.pop()
+  while (lignes.length && !terminalSansAnsi(lignes[0] ?? '').trim()) lignes.shift()
+  while (lignes.length && !terminalSansAnsi(lignes[lignes.length - 1] ?? '').trim()) lignes.pop()
   // Une seule ligne vide entre deux paragraphes : html-to-text en empile deux ou trois.
-  lignes = lignes.filter((l, i) => stripAnsi(l).trim() || stripAnsi(lignes[i - 1] ?? '').trim())
+  lignes = lignes.filter((l, i) => terminalSansAnsi(l).trim() || terminalSansAnsi(lignes[i - 1] ?? '').trim())
   const nu = lignes.join('\n')
   if (!traitDe(s)) return [...haut, nu, ...bas].join('\n')
 
-  const encadrees = lignes.map((l) => clip(l, LARGEUR_INTERIEURE))
+  const encadrees = lignes.map((l) => terminalCoupe(l, interieure()))
   const titre = encadrees.shift() ?? ''
   const chapeau = `┌ ${titre} `
   const debut = filet(chapeau)
-  const reste = Math.max(1, WIDTH - [...stripAnsi(chapeau)].length - 1)
-  const corps = encadrees.map((l) => `${filet('│ ')}${pad(l, LARGEUR_INTERIEURE)} ${filet('│')}`)
-  return [...haut, `${debut}${'─'.repeat(reste)}${filet('┐')}`, ...corps, filet(`└${'─'.repeat(WIDTH - 2)}┘`), ...bas].join('\n')
+  const reste = Math.max(1, configuration.largeur - [...terminalSansAnsi(chapeau)].length - 1)
+  const corps = encadrees.map((l) => `${filet('│ ')}${terminalPadded(l, interieure())} ${filet('│')}`)
+  return [...haut, `${debut}${'─'.repeat(reste)}${filet('┐')}`, ...corps, filet(`└${'─'.repeat(configuration.largeur - 2)}┘`), ...bas].join('\n')
 }
 
 const blocStyle = (styleDe: Liseur): Formateur => (elem, walk, builder, opts) => {
@@ -77,7 +84,7 @@ const blocStyle = (styleDe: Liseur): Formateur => (elem, walk, builder, opts) =>
   builder.openBlock({ leadingLineBreaks: opts.leadingLineBreaks ?? 1, reservedLineLength: encadre ? 4 : 0 })
   if (teinte) builder.addInline(teinte)
   walk(elem.children, builder)
-  if (teinte) builder.addInline(REINITIALISER)
+  if (teinte) builder.addInline(terminalReinit)
   builder.closeBlock({
     trailingLineBreaks: opts.trailingLineBreaks ?? 1,
     blockTransform: habille ? (t) => habillage(t, style) : undefined,
@@ -96,7 +103,7 @@ const inlineStyle = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
   if (transformerTexte) builder.pushWordTransform((t) => transformer(t, transformerTexte))
   if (teinte) builder.addInline(teinte)
   walk(elem.children, builder)
-  if (teinte) builder.addInline(REINITIALISER)
+  if (teinte) builder.addInline(terminalReinit)
   if (transformerTexte) builder.popWordTransform()
   if (aEspaceApres(elem)) builder.addLiteral(' ')
 }
@@ -112,7 +119,7 @@ const lien = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
   builder.openBlock({ leadingLineBreaks: encadre ? 1 : 0, reservedLineLength: encadre ? 4 : 0 })
   if (teinte) builder.addInline(teinte)
   walk(elem.children, builder)
-  if (teinte) builder.addInline(REINITIALISER)
+  if (teinte) builder.addInline(terminalReinit)
   if (cible) builder.addLiteral(cible)
   if (aEspaceApres(elem)) builder.addLiteral(' ')
   builder.closeBlock({
@@ -130,10 +137,10 @@ const BALISES_BLOCS = ['div', 'section', 'main', 'header', 'footer', 'nav', 'art
 const BALISES_INLINE = ['span', 'strong', 'b', 'em', 'i', 'code', 'label', 'small', 'sup']
 
 // Le site rendu (SSR) devient un ecran terminal : le CSS inliné dans la réponse dicte les
-// couleurs, le gras, les majuscules et les bordures. Sans .defi-page (accueil, 404),
+// couleurs, le gras, les majuscules et les bordures. Sans `racine` declaree par le site,
 // html-to-text rend le document entier : returnDomByDefault.
-export const versTerminal = (html: string): string => {
-  const { styleDe } = lireFeuille(html)
+export const terminalVersTexte = (html: string): string => {
+  const { styleDe } = terminalLireCss(html)
   const formateurs: Record<string, Formateur> = {
     bloc: blocStyle(styleDe),
     inline: inlineStyle(styleDe),
@@ -151,8 +158,10 @@ export const versTerminal = (html: string): string => {
     { selector: 'button', format: 'rien' },
   ]
   return convert(html, {
-    wordWrap: WIDTH,
-    baseElements: { selectors: ['.defi-page'] },
+    wordWrap: configuration.largeur,
+    // Racine declaree par le site (terminal: { racine: '.defi-page' }) : sans elle, tout le
+    // document est rendu, entete et pied compris.
+    ...(configuration.racine ? { baseElements: { selectors: [configuration.racine] } } : {}),
     formatters: formateurs,
     selectors: selecteurs,
   })

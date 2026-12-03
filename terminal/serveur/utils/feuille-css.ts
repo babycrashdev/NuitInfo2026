@@ -7,7 +7,7 @@
 // Selecteurs composes (.panel h2), etats (:hover, :disabled) et cascade complete ne sont pas
 // resolus. A remplacer par postcss (deja dans node_modules) si le site en a besoin.
 
-export type Style = Partial<{
+export type StyleTerminal = Partial<{
   color: string
   background: string
   'background-color': string
@@ -33,18 +33,18 @@ const PROPRIES = Object.keys({
   'font-style': '',
   'text-transform': '',
   'text-decoration': '',
-}) as (keyof Style)[]
+}) as (keyof StyleTerminal)[]
 
 const regle = /([^{}]+)\{([^{}]*)\}/g
 const selecteurSimple = /^\.?[-\w]+$/
 const variable = /var\((--[\w-]+)(?:\s*,\s*([^()]+))?\)/
 
-const declarationsDe = (corps: string, variables: Map<string, string>): Style => {
-  const style: Style = {}
+const declarationsDe = (corps: string, variables: Map<string, string>): StyleTerminal => {
+  const style: StyleTerminal = {}
   for (const brut of corps.split(';')) {
     const deuxPoints = brut.indexOf(':')
     if (deuxPoints < 0) continue
-    const propriete = brut.slice(0, deuxPoints).trim() as keyof Style
+    const propriete = brut.slice(0, deuxPoints).trim() as keyof StyleTerminal
     if (!PROPRIES.includes(propriete)) continue
     let valeur = brut.slice(deuxPoints + 1).trim()
     for (let essai = 0; essai < 6; essai++) {
@@ -57,14 +57,14 @@ const declarationsDe = (corps: string, variables: Map<string, string>): Style =>
   return style
 }
 
-export const lireFeuille = (html: string) => {
+export const terminalLireCss = (html: string) => {
   const css = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)]
     .map((blocue) => blocue[1] ?? '')
     .join('\n')
     .replace(/\/\*[\s\S]*?\*\//g, '')
 
   const variables = new Map<string, string>()
-  const parCle = new Map<string, Style>()
+  const parCle = new Map<string, StyleTerminal>()
   const ordre: string[] = []
 
   for (const [, preludeBrut = '', corps = ''] of css.matchAll(regle)) {
@@ -92,7 +92,7 @@ export const lireFeuille = (html: string) => {
   }
 
   // Fusion a la main : balise d'abord, puis les classes dans l'ordre ou la feuille les declare.
-  const styleDe = (balise: string, classes: string[]): Style => {
+  const styleDe = (balise: string, classes: string[]): StyleTerminal => {
     let fusion = parCle.get(balise) ?? {}
     for (const cle of ordre) {
       if (classes.includes(cle)) fusion = { ...fusion, ...parCle.get(cle) }

@@ -1,12 +1,12 @@
-// Couleurs du terminal : le CSS du site est lu dans la reponse (server/utils/feuille-css.ts),
+// Couleurs du terminal : le CSS du site est lu dans la reponse (terminal/serveur/utils/feuille-css.ts),
 // pas recopie ici. Il ne reste que la conversion hex -> 256 couleurs.
-// Le test outillage/palette.ts verifie que le lecteur trouve bien les couleurs du CSS reel.
+// Le test terminal/tests/palette.ts verifie que le lecteur trouve bien les couleurs du CSS reel.
 
 const niveau = (v: number) => Math.round((v / 255) * 5)
 
 // hex -> code 256 couleurs : rampe de gris si le hex est neutre, cube 6x6x6 sinon.
 // Un hex invalide (mot-cle CSS, rgb(), variable non resolue) renvoie null : jamais NaN.
-export const sgr256 = (hex: string): number | null => {
+export const terminalSgr256 = (hex: string): number | null => {
   const n = hex.replace('#', '')
   if (!/^([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(n)) return null
   const r = parseInt(n.slice(0, 2), 16)
@@ -19,11 +19,11 @@ export const sgr256 = (hex: string): number | null => {
 
 // Chaine vide si la couleur n'est pas un hex : aucun code ANSI parasite dans la sortie.
 // Le hex est cherche dans la valeur (un trait CSS porte `1px solid #24304a`).
-export const couleur = (valeur: string): string => {
+export const terminalSgr = (valeur: string): string => {
   const trouvee = /#([0-9a-f]{3,8})\b/i.exec(valeur)?.[1]
   if (!trouvee) return ''
   const h = trouvee.length === 8 ? trouvee.slice(0, 6) : trouvee
-  const code = sgr256(h.length === 3 ? `#${[...h].map((c) => c + c).join('')}` : `#${h}`)
+  const code = terminalSgr256(h.length === 3 ? `#${[...h].map((c) => c + c).join('')}` : `#${h}`)
   return code === null ? '' : `\x1b[38;5;${code}m`
 }
-export const REINITIALISER = '\x1b[0m'
+export const terminalReinit = '\x1b[0m'

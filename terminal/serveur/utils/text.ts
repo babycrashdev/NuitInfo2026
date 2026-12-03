@@ -1,19 +1,19 @@
-export const WIDTH = 80
+export const terminalLargeur = 80
 
-export function stripAnsi(s: string): string {
+export function terminalSansAnsi(s: string): string {
   return s.replace(/\x1b\[[0-9;]*m/g, '')
 }
 
 // Complete par des espaces sans toucher aux codes ANSI : le texte colore garde ses couleurs.
-export function pad(text: string, width: number): string {
-  const visibles = [...stripAnsi(text)].length
+export function terminalPadded(text: string, width: number): string {
+  const visibles = [...terminalSansAnsi(text)].length
   return visibles >= width ? text : text + ' '.repeat(width - visibles)
 }
 
 // Tronque a width caracteres VISIBLES en conservant les codes ANSI.
 // A appliquer sur chaque ligne rendue au terminal : garantie 80 colonnes.
-export function clip(text: string, width: number): string {
-  if ([...stripAnsi(text)].length <= width) return text
+export function terminalCoupe(text: string, width: number): string {
+  if ([...terminalSansAnsi(text)].length <= width) return text
   let out = ''
   let visibles = 0
   let i = 0
