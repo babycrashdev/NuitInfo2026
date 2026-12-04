@@ -22,7 +22,7 @@ const cache = new Map<string, { status: number, texte: string, a: number }>()
 // Le self-fetch (SSR complet) + la conversion coutent ~40 ms de CPU, les requetes suivantes
 // ~1 ms : chaque page est garde `cache` secondes.
 // La cle du cache est le chemin demande, pas le chemin rendu : la barre du bas marque la page
-// visitee, /site et /defis/musee rendent la meme page avec deux barres differentes.
+// visitee, un raccourci et le chemin reel rendent la meme page avec deux barres differentes.
 const copieDe = async (chemin: string, duree: number, actif: string) => {
   const connue = cache.get(actif)
   if (connue && Date.now() - connue.a < duree * 1000) return connue

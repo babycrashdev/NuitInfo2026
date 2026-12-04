@@ -19,7 +19,7 @@ mesure() { # fichier, entetes, etiquette
   ' "$1" "$2" "$3"
 }
 
-for c in "/" "/site" "/defis" "/defis/musee" "/histoire" "/journal" "/defis/exemple" "/defis/lecture-css" "/site?color=never" "/nimportequoi"; do
+for c in "/" "/defis/casino" "/defis/exemple" "/histoire" "/journal" "/nimportequoi" "/?color=never"; do
   t0=$(date +%s%N)
   curl -s -o "$W/out" -D "$W/head" "$S$c"
   t1=$(date +%s%N)
@@ -27,7 +27,7 @@ for c in "/" "/site" "/defis" "/defis/musee" "/histoire" "/journal" "/defis/exem
 done
 
 echo "--- UA navigateur ---"
-for c in "/" "/defis/musee"; do
+for c in "/" "/defis/casino"; do
   curl -s -o "$W/out" -D "$W/head" -A "Mozilla/5.0" -H "Accept: text/html" "$S$c"
   mesure "$W/out" "$W/head" "UA navigateur $c"
 done
@@ -39,15 +39,12 @@ for c in "$A" "/api/pieces"; do
   echo "  $c : $(grep -i '^content-type:' "$W/head" | head -1 | tr -d '\r')"
 done
 
-echo "--- cache /defis/musee (3 requetes) ---"
+echo "--- cache /defis/casino (3 requetes) ---"
 for i in 1 2 3; do
-  t0=$(date +%s%N); curl -s -o /dev/null "$S/defis/musee"; t1=$(date +%s%N)
+  t0=$(date +%s%N); curl -s -o /dev/null "$S/defis/casino"; t1=$(date +%s%N)
   echo "  requete $i : $(( (t1-t0)/1000000 )) ms"
 done
 
-echo "--- action visible des deux cotes ---"
+echo "--- action POST /pieces (reponse texte) ---"
 curl -s -X POST -d "titre=Le grenier de quartier&annee=2026&salle=communs&porteur=Asso Voisine&recit=Un local partage ou chacun depose ce dont il na plus besoin." "$S/pieces" | sed 's/\x1b\[[0-9;]*m//g' | head -3
-sleep 31
-echo "  dans le terminal : $(curl -s "$S/defis/musee" | sed 's/\x1b\[[0-9;]*m//g' | grep -c 'grenier de quartier') occurrence(s)"
-echo "  dans le site     : $(curl -s -A 'Mozilla/5.0' -H 'Accept: text/html' "$S/defis/musee" | grep -c 'grenier de quartier') occurrence(s)"
 rm -rf "$W"

@@ -15,9 +15,9 @@ export interface TerminalOptions {
   cache?: number
   /** Selecteur(s) de la zone a rendre, entete et pied exclus. Par defaut : tout le document. */
   racine?: string | string[]
-  /** Chemins du terminal vers des pages du site, ex. { '/site': '/defis/musee' }. */
+  /** Chemins du terminal vers des pages du site, ex. { '/txt': '/journal' }. */
   raccourcis?: Record<string, string>
-  /** Pages affichees dans la barre de navigation du bas, ex. ['/', '/site']. vide = pas de barre. */
+  /** Pages affichees dans la barre de navigation du bas, ex. ['/', '/journal']. vide = pas de barre. */
   pages?: string[]
   /** Regex des chemins a laisser au site (JSON des API, assets). */
   exclure?: string[]

@@ -8,7 +8,7 @@ type Resultat = { piece: Piece } | { erreur: string }
 const texteAjout = (r: Resultat): string =>
   'erreur' in r
     ? ['AJOUT REFUSE', r.erreur].join('\n') + '\n'
-    : ['PIÈCE AJOUTÉE', `/pieces/${r.piece.id}`, `salle ${r.piece.salle} — visible dans /site et sur le site`].join('\n') + '\n'
+    : ['PIÈCE AJOUTÉE', `piece ${r.piece.id}`, `salle ${r.piece.salle} — relue par GET /api/pieces`].join('\n') + '\n'
 
 // Le corps arrive en form-urlencoded (curl -d) ou en JSON (le site) : les deux sont lus pareil.
 export const lireBrouillon = async (event: H3Event): Promise<Brouillon> => ({

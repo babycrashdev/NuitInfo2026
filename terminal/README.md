@@ -17,8 +17,8 @@ export default defineNuxtConfig({
   modules: ['./terminal'],
   terminal: {
     racine: '.page',                       // sélecteur du contenu, entete/pied exclus
-    raccourcis: { '/site': '/ma-page' },  // chemins cours du terminal
-    pages: ['/', '/site'],                 // barre affichee en bas des pages texte
+    raccourcis: { '/accueil': '/' },       // chemins cours du terminal
+    pages: ['/', '/defis/casino'],         // barre affichee en bas des pages texte
   },
 })
 ```
@@ -35,7 +35,7 @@ Rien d'autre à écrire : le module enregistre `terminal/serveur/` comme dossier
 | `largeur` | `80` | colonnes de l'écran ; les lignes sont coupées à cette largeur, codes ANSI préservés |
 | `cache` | `30` | secondes pendant lesquelles une page convertie est resservie ; `0` pour pas de cache |
 | `racine` | tout le document | selecteur CSS de la zone à rendre ; sans lui, entête et pied sortent aussi |
-| `raccourcis` | `{}` | `{ '/site': '/defis/musee' }` : le terminal sert une page sous un chemin court |
+| `raccourcis` | `{}` | `{ '/accueil': '/' }` : le terminal sert une page sous un chemin court |
 | `pages` | `[]` | barre de navigation affichée en bas des pages texte ; la page servie y est en gras et à la couleur `--accent` du site, les autres en `--muted` ; `[]` = pas de barre |
 | `exclure` | `['^/api/', '^/_nuxt/', '\\.(json\|css\|js\|png\|jpg\|svg\|ico\|txt)$']` | regex des chemins laissés au site (API JSON, assets) |
 
@@ -88,7 +88,7 @@ peu saturés prennent la cellule chaude du cube 6×6×6 : le blanc y sort en cr�
 - **Les actions restent du travail de site.** Le terminal ne connaît ni base de données ni
   état partagé. Un site qui veut qu'une action soit visible des deux côtés expose lui‑même un
   `POST` qui répond en texte (`Content-Type: text/plain`) ; voir
-  `server/routes/pieces.post.ts` côté musee.
+  `server/routes/pieces.post.ts` dans ce dépôt.
 - **Noms exportés préfixés `terminal`.** Les `utils` d'un dossier scanné sont auto‑importés
   dans tout le serveur de l'app hôte : tout est préfixé (`terminalCoupe`, `terminalSgr`,
   `terminalVersTexte`) pour ne pas entrer en collision avec les noms du site.
@@ -103,6 +103,7 @@ bash terminal/tests/test-terminal.sh    # codes, 80 colonnes, 0 balise, assets/A
 
 ## Le site de ce dépôt
 
-Côté musee, la greffe occupe quatre lignes de `nuxt.config.ts` (bloc `terminal:`) et un
-`server/routes/pieces.post.ts` pour l'action partagée. Le dossier `terminal/` ne contient aucun
-chemin, aucune couleur et aucune classe du musee.
+Les pages du site sont `/`, `/defis/casino`, `/defis/exemple`, `/histoire`, `/journal`. La greffe
+occupe quelques lignes de `nuxt.config.ts` (bloc `terminal:`) et un `server/routes/pieces.post.ts`
+pour l'action partagée. Le dossier `terminal/` ne contient aucun chemin, aucune couleur et aucune
+classe du site.

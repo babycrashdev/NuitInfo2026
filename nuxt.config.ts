@@ -4,13 +4,13 @@ export default defineNuxtConfig({
   devtools: { enabled: true },
 
   // Le terminal texte (curl) est greffe ici : le repertoire terminal/ ne contient que du
-  // terminal et ne connait rien du musee, tout passe par le bloc terminal ci-dessous.
+  // terminal et ne connait rien du site, tout passe par le bloc terminal ci-dessous.
   modules: ['./terminal'],
   terminal: {
-    racine: ['.defi-page', '.museum-showcase', '.intro-overlay', '.story-stage', '.newspaper-page'],
-    raccourcis: { '/site': '/defis/musee' },
+    racine: ['.omnipote-home', '.casino-page', '.defi-page', '.story-screen', '.newspaper-page'],
+    raccourcis: {},
     // Barre affichee en bas de chaque page texte : la page visitee apparait en gras et colore.
-    pages: ['/', '/site', '/defis/musee', '/histoire', '/journal'],
+    pages: ['/', '/defis/casino', '/defis/exemple', '/histoire', '/journal'],
   },
 
   nitro: {

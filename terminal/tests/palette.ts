@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs'
 import { terminalLireCss } from '../serveur/utils/feuille-css.ts'
 import { terminalSgr256 } from '../serveur/utils/palette.ts'
 
-const feuille = ['../../app/layouts/default.vue', '../../app/pages/defis/musee.vue', '../../app/pages/index.vue', '../../app/pages/defis/lecture-css.vue']
+const feuille = ['../../app/layouts/default.vue', '../../app/pages/index.vue', '../../app/pages/defis/casino.vue', '../../app/pages/defis/exemple.vue', '../../app/pages/histoire.vue', '../../app/pages/journal.vue']
   .map((chemin) => {
     const fichier = readFileSync(new URL(chemin, import.meta.url), 'utf8')
     const styles = [...fichier.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1])
@@ -16,14 +16,22 @@ const feuille = ['../../app/layouts/default.vue', '../../app/pages/defis/musee.v
 const { styleDe, parCle } = terminalLireCss(`<style>${feuille}</style>`)
 
 const ATTENDUES: [string, string[], string, string][] = [
-  ['border', ['panel'], '#222226', 'bordure des panneaux (var --border du layout)'],
-  ['border', ['solid'], '#222226', 'bordure solide de la planche'],
-  ['border', ['terminal-box'], '#222226', 'bordure de l encart du musee'],
-  ['color', ['periode'], '#38bdf8', 'couleur de la periode du musee'],
-  ['color', ['lead'], '#71717a', 'couleur du texte discret (var --muted)'],
-  ['font-weight', ['periode'], '600', 'periode en demi-gras'],
-  ['text-transform', ['maj'], 'uppercase', 'planche : majuscules'],
-  ['text-decoration', ['sou'], 'underline', 'planche : soulignage'],
+  ['background-color', ['omnipote-home'], '#000000', 'fond noir de la page accueil (index.vue)'],
+  ['color', ['omnipote-home'], '#ffffff', 'texte blanc de la page accueil (index.vue)'],
+  ['border', ['prompt-pill'], 'rgba(255, 255, 255, 0.14)', 'bordure de la barre prompt (index.vue)'],
+  ['background', ['casino-page'], '#0a070b', 'fond casino via background shorthand (casino.vue)'],
+  ['color', ['casino-page'], '#f4e6c8', 'texte casino (casino.vue)'],
+  ['border', ['door-body'], '#4e0b17', 'bordure du corps de porte (casino.vue)'],
+  ['background-color', ['story-screen'], '#000000', 'fond histoire (histoire.vue)'],
+  ['color', ['story-screen'], '#ffffff', 'texte histoire (histoire.vue)'],
+  ['background-color', ['newspaper-page'], '#000000', 'fond journal (journal.vue)'],
+  ['color', ['newspaper-page'], '#181715', 'texte journal (journal.vue)'],
+  ['border', ['sheet'], '#c9bfae', 'bordure de la feuille journal (journal.vue)'],
+  ['border-bottom', ['masthead'], '3px double #181715', 'bordure double en-tete journal (journal.vue)'],
+  ['font-weight', ['paper-title'], '900', 'titre journal en gras 900 (journal.vue)'],
+  ['text-transform', ['headline'], 'uppercase', 'headline en majuscules (journal.vue)'],
+  ['border', ['panel'], '1px solid', 'bordure des panneaux exemple (exemple.vue)'],
+  ['font-weight', ['btn'], '600', 'bouton en demi-gras (exemple.vue)'],
 ]
 
 let echecs = 0
