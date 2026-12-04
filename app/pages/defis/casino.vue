@@ -63,6 +63,20 @@ const statusToast = ref<string | null>(null)
 const winBanner = ref<{ title: string; amount: number; big: boolean } | null>(null)
 const hasSpecialLot = ref(false)
 const showSpecialLotModal = ref(false)
+const journalSpecialUnlocked = useState<boolean>('casino-special-article-unlocked', () => false)
+
+function closeSpecialLotModal() {
+  showSpecialLotModal.value = false
+  journalSpecialUnlocked.value = true
+  try {
+    localStorage.setItem('casino-special-article-unlocked', 'true')
+    window.parent?.postMessage({ type: 'casino-special-article-unlocked' }, '*')
+  }
+  catch {
+    // Ignore storage/iframe restriction
+  }
+  showToast('📰 Nouvel article ajouté dans /journal !')
+}
 
 // --- HUD Gaming (Zone, Minimap live, Rang, Série, Son, Accès Rapide, Dashboard, Quêtes & Réglages) ---
 const playerHud = ref({ x: 0, z: 19.5, yaw: 0 })
@@ -2210,15 +2224,15 @@ onUnmounted(() => {
 
     <!-- Modal WOW de déblocage du Lot Spécial unique -->
     <Transition name="win-wow">
-      <div v-if="showSpecialLotModal" class="special-lot-modal-bg" role="dialog" aria-modal="true" @click.self="showSpecialLotModal = false">
+      <div v-if="showSpecialLotModal" class="special-lot-modal-bg" role="dialog" aria-modal="true" @click.self="closeSpecialLotModal">
         <div class="special-lot-modal-card">
           <span class="slm-badge">✨ {{ SPECIAL_LOT.rarityLabel }} ✨</span>
           <div class="slm-icon">{{ SPECIAL_LOT.icon }}</div>
           <h2>{{ SPECIAL_LOT.name }}</h2>
           <p>{{ SPECIAL_LOT.description }}</p>
           <div class="slm-bonus">BONUS +{{ SPECIAL_LOT.bonusCoins }} COINS</div>
-          <button type="button" class="enter-btn" @click="showSpecialLotModal = false">
-            Récupérer mon Lot Spécial
+          <button type="button" class="enter-btn" @click="closeSpecialLotModal">
+            Récupérer &amp; ajouter l'article dans /journal
           </button>
         </div>
       </div>

@@ -1,7 +1,23 @@
 <script setup lang="ts">
 const { data: health, pending } = await useFetch('/api/health')
 
-const articles = [
+interface JournalArticle {
+  slug: string
+  link?: string
+  iframeSrc?: string
+  external?: boolean
+  factCheck?: boolean
+  isSpecialUnlock?: boolean
+  rubrique: string
+  title: string
+  subtitle: string
+  imageTag: string
+  imageSrc?: string
+  imageCaption: string
+  body: string
+}
+
+const baseArticles: JournalArticle[] = [
   {
     slug: 'casino-ultra-riches',
     link: '/defis/casino',
@@ -52,12 +68,59 @@ const articles = [
   },
 ]
 
+const secretCasinoArticle: JournalArticle = {
+  slug: 'carnet-secret-casino',
+  isSpecialUnlock: true,
+  rubrique: 'ÉDITION DÉBLOQUÉE · CARNET #05',
+  title: 'Le 5e Carnet du Casino : l’IA qui lisait dans la tête des joueurs',
+  subtitle: 'Un feuillet scellé remporté grâce au Lot Spécial du Grand Casino révèle l’existence d’un croupier algorithmique capable d’anticiper chaque bluff.',
+  imageTag: '',
+  imageCaption: '',
+  body: 'Longtemps resté introuvable dans la mallette du voyageur temporel, ce cinquième carnet vient enfin de refaire surface après avoir été remporté au Grand Casino. On y découvre que les croupiers du futur ne sont plus humains : leurs cerveaux artificiels simulent des centaines de futurs possibles à chaque coup, profilent la psychologie des joueurs en temps réel et savent exactement à quel moment bluffer pour faire plier les plus prudents.',
+}
+
+const specialArticleUnlocked = useState<boolean>('casino-special-article-unlocked', () => false)
+
+const articles = computed<JournalArticle[]>(() =>
+  specialArticleUnlocked.value ? [...baseArticles, secretCasinoArticle] : baseArticles,
+)
+
+function handleUnlockMessage(e: MessageEvent) {
+  if (e.data && typeof e.data === 'object' && e.data.type === 'casino-special-article-unlocked') {
+    specialArticleUnlocked.value = true
+  }
+}
+
+function handleStorageSync(e: StorageEvent) {
+  if (e.key === 'casino-special-article-unlocked' && e.newValue === 'true') {
+    specialArticleUnlocked.value = true
+  }
+}
+
+onMounted(() => {
+  try {
+    if (localStorage.getItem('casino-special-article-unlocked') === 'true') {
+      specialArticleUnlocked.value = true
+    }
+  }
+  catch {
+    // Ignore storage access errors
+  }
+  window.addEventListener('message', handleUnlockMessage)
+  window.addEventListener('storage', handleStorageSync)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('message', handleUnlockMessage)
+  window.removeEventListener('storage', handleStorageSync)
+})
+
 // Chiffre du Carnet #04, mis à jour par le contrôle FactCheck (défi BGH).
 const sereniteChiffre = useState('serenite-chiffre', () => '100 %')
-const bodyOf = (art: (typeof articles)[number]) =>
+const bodyOf = (art: JournalArticle) =>
   art.factCheck ? art.body.replace('100 %', sereniteChiffre.value) : art.body
 
-const openArticle = (art: (typeof articles)[number]) => {
+const openArticle = (art: JournalArticle) => {
   if (!art.link) return
   if (art.external) {
     window.open(art.link, '_blank', 'noopener,noreferrer')
@@ -126,7 +189,7 @@ const openArticle = (art: (typeof articles)[number]) => {
           <h3 class="article-title">{{ art.title }}</h3>
           <p class="article-subtitle">{{ art.subtitle }}</p>
 
-          <div class="article-content" :class="{ 'has-iframe': Boolean(art.iframeSrc) }">
+          <div class="article-content" :class="{ 'has-iframe': Boolean(art.iframeSrc), 'no-figure': !art.iframeSrc && !art.imageSrc && !art.imageTag }">
             <p class="article-body">{{ bodyOf(art) }}</p>
 
             <!-- Iframe interactive ou Placeholder Illustration -->
@@ -146,7 +209,7 @@ const openArticle = (art: (typeof articles)[number]) => {
               <figcaption>{{ art.imageCaption }}</figcaption>
             </figure>
 
-            <figure v-else class="photo-box small">
+            <figure v-else-if="art.imageSrc || art.imageTag" class="photo-box small">
               <img v-if="art.imageSrc" :src="art.imageSrc" :alt="art.imageCaption" class="article-img" loading="lazy">
               <div v-else class="photo-placeholder">
                 <span class="photo-stamp">{{ art.imageTag }}</span>
@@ -483,7 +546,8 @@ body,
 }
 
 /* Pleine largeur sous le texte pour les articles avec iframe */
-.article-content.has-iframe {
+.article-content.has-iframe,
+.article-content.no-figure {
   grid-template-columns: 1fr;
 }
 
