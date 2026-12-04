@@ -47,6 +47,21 @@ const { data: apiData, refresh } = await useFetch('/api/health')
 </template>
 
 <style scoped>
+/* La DA de jesse a retire la palette globale du layout : les variables que cette page
+   consommait sont declarees ici, dans les tons du casino. */
+.defi-page {
+  --text: #f4e6c8;
+  --muted: #9a8763;
+  --surface: #14100c;
+  --border: #2b2018;
+  --accent: #c99b42;
+  --accent-soft: rgba(201, 155, 66, 0.14);
+  min-height: 100vh;
+  padding: 2rem clamp(1rem, 5vw, 4rem);
+  background: #0a070b;
+  color: var(--text);
+}
+
 .back-link {
   display: inline-block;
   color: var(--accent);
