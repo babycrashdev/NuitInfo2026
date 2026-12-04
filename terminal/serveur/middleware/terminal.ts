@@ -12,6 +12,7 @@ interface Reglages {
   cache: number
   racine: string | string[] | null
   raccourcis: Record<string, string>
+  pages: string[]
   exclure: string[]
 }
 
@@ -20,8 +21,10 @@ const cache = new Map<string, { status: number, texte: string, a: number }>()
 
 // Le self-fetch (SSR complet) + la conversion coutent ~40 ms de CPU, les requetes suivantes
 // ~1 ms : chaque page est garde `cache` secondes.
-const copieDe = async (chemin: string, duree: number) => {
-  const connue = cache.get(chemin)
+// La cle du cache est le chemin demande, pas le chemin rendu : la barre du bas marque la page
+// visitee, /site et /defis/musee rendent la meme page avec deux barres differentes.
+const copieDe = async (chemin: string, duree: number, actif: string) => {
+  const connue = cache.get(actif)
   if (connue && Date.now() - connue.a < duree * 1000) return connue
   // localFetch appelle le handler de l'app Nuxt dans le meme processus (node-mock-http) :
   // pas de requete reseau, pas de localhost, pas d'entree d'isolate. En UA navigateur +
@@ -41,10 +44,10 @@ const copieDe = async (chemin: string, duree: number) => {
   const html = await fraiche.text()
   const copie = {
     status: fraiche.status,
-    texte: terminalVersTexte(html, await terminalFeuillesLiees(html)),
+    texte: terminalVersTexte(html, await terminalFeuillesLiees(html), actif),
     a: Date.now(),
   }
-  cache.set(chemin, copie)
+  cache.set(actif, copie)
   return copie
 }
 
@@ -66,7 +69,7 @@ export default defineEventHandler(async (event) => {
   if (!terminalVeutTexte(getHeader(event, 'user-agent'), getHeader(event, 'accept'), format)) return
 
   const chemin = reglages.raccourcis[pathname] ?? pathname
-  const { status, texte } = await copieDe(chemin, reglages.cache)
+  const { status, texte } = await copieDe(chemin, reglages.cache, pathname)
   const corps = color === 'never' ? terminalSansAnsi(texte) : texte
   return new Response(`${corps.split('\n').map((l) => terminalCoupe(l, reglages.largeur)).join('\n')}\n`, {
     status,

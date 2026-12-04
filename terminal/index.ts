@@ -17,6 +17,8 @@ export interface TerminalOptions {
   racine?: string | string[]
   /** Chemins du terminal vers des pages du site, ex. { '/site': '/defis/musee' }. */
   raccourcis?: Record<string, string>
+  /** Pages affichees dans la barre de navigation du bas, ex. ['/', '/site']. vide = pas de barre. */
+  pages?: string[]
   /** Regex des chemins a laisser au site (JSON des API, assets). */
   exclure?: string[]
 }
@@ -28,6 +30,7 @@ export default defineNuxtModule<TerminalOptions>({
     cache: 30,
     racine: undefined,
     raccourcis: {},
+    pages: [],
     exclure: ['^/api/', '^/_nuxt/', '\\.(json|css|js|png|jpg|svg|ico|txt)$'],
   },
   setup(options, nuxt) {

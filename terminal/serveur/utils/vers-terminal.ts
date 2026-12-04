@@ -21,10 +21,14 @@ const ITALIQUE = '\x1b[3m'
 const SOULIGNE = '\x1b[4m'
 const BARRE = '\x1b[9m'
 // Regles du terminal, posee a chaque requete par le middleware depuis les options du module
-// (terminal/index.ts) : largeur de l'ecran, et racine du document a rendre.
-let configuration = { largeur: terminalLargeur, racine: [] as string[] }
-export const configurerTerminal = (c: { largeur?: number, racine?: string | string[] | null }) => {
-  configuration = { largeur: c.largeur ?? terminalLargeur, racine: c.racine ? [c.racine].flat() : [] }
+// (terminal/index.ts) : largeur de l'ecran, racine du document a rendre, pages de la barre.
+let configuration = { largeur: terminalLargeur, racine: [] as string[], pages: [] as string[] }
+export const configurerTerminal = (c: { largeur?: number, racine?: string | string[] | null, pages?: string[] }) => {
+  configuration = {
+    largeur: c.largeur ?? terminalLargeur,
+    racine: c.racine ? [c.racine].flat() : [],
+    pages: c.pages ?? [],
+  }
 }
 // 76 a 80 colonnes : '│ ' et ' │' prennent les 4 colonnes du cadre.
 const interieure = () => configuration.largeur - 4
@@ -139,8 +143,29 @@ const BALISES_INLINE = ['span', 'strong', 'b', 'em', 'i', 'code', 'label', 'smal
 // Le site rendu (SSR) devient un ecran terminal : le CSS inliné dans la réponse dicte les
 // couleurs, le gras, les majuscules et les bordures. Sans `racine` declaree par le site,
 // html-to-text rend le document entier : returnDomByDefault.
-export const terminalVersTexte = (html: string, cssExterne = ''): string => {
-  const { styleDe } = terminalLireCss(html, cssExterne)
+// Barre de navigation du bas : les pages declarees dans les options du module, la page servie
+// en gras et a la couleur d'accent du site. Les chemins ne sont jamais coupes, la barre se plie.
+const barreDePages = (actif: string, variables: Map<string, string>): string => {
+  if (!configuration.pages.length) return ''
+  const accent = terminalSgr(variables.get('--accent') ?? '')
+  const discret = terminalSgr(variables.get('--muted') ?? '')
+  const elements = configuration.pages.map((chemin) =>
+    chemin === actif ? `${GRAS}${accent}${chemin}${terminalReinit}` : `${discret}${chemin}${terminalReinit}`,
+  )
+  const lignes: string[] = []
+  let courant = ''
+  for (const element of elements) {
+    const candidat = courant ? `${courant}${discret} · ${terminalReinit}${element}` : element
+    if (courant && terminalSansAnsi(candidat).length > configuration.largeur) { lignes.push(courant); courant = element }
+    else courant = candidat
+  }
+  lignes.push(courant)
+  const filet = `${discret} PAGES ${'─'.repeat(Math.max(0, Math.min(configuration.largeur, 40) - 7))}${terminalReinit}`
+  return `\n\n${filet}\n${lignes.join('\n')}\n`
+}
+
+export const terminalVersTexte = (html: string, cssExterne = '', actif = ''): string => {
+  const { styleDe, variables } = terminalLireCss(html, cssExterne)
   const formateurs: Record<string, Formateur> = {
     bloc: blocStyle(styleDe),
     inline: inlineStyle(styleDe),
@@ -157,7 +182,7 @@ export const terminalVersTexte = (html: string, cssExterne = ''): string => {
     { selector: 'textarea', format: 'rien' },
     { selector: 'button', format: 'rien' },
   ]
-  return convert(html, {
+  const corps = convert(html, {
     wordWrap: configuration.largeur,
     // Racine declaree par le site (terminal: { racine: '.defi-page' }) : sans elle, tout le
     // document est rendu, entete et pied compris.
@@ -165,4 +190,5 @@ export const terminalVersTexte = (html: string, cssExterne = ''): string => {
     formatters: formateurs,
     selectors: selecteurs,
   })
+  return `${corps}${barreDePages(actif, variables)}`
 }

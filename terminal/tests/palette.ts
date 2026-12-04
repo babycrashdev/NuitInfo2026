@@ -18,7 +18,7 @@ const { styleDe, parCle } = terminalLireCss(`<style>${feuille}</style>`)
 const ATTENDUES: [string, string[], string, string][] = [
   ['border', ['panel'], '#222226', 'bordure des panneaux (var --border du layout)'],
   ['border', ['solid'], '#222226', 'bordure solide de la planche'],
-  ['border', ['terminal-section'], '#222226', 'bordure de la section terminal (hex litteral)'],
+  ['border', ['terminal-box'], '#222226', 'bordure de l encart du musee'],
   ['color', ['periode'], '#38bdf8', 'couleur de la periode du musee'],
   ['color', ['lead'], '#71717a', 'couleur du texte discret (var --muted)'],
   ['font-weight', ['periode'], '600', 'periode en demi-gras'],

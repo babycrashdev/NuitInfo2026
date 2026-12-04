@@ -18,6 +18,7 @@ export default defineNuxtConfig({
   terminal: {
     racine: '.page',                       // sélecteur du contenu, entete/pied exclus
     raccourcis: { '/site': '/ma-page' },  // chemins cours du terminal
+    pages: ['/', '/site'],                 // barre affichee en bas des pages texte
   },
 })
 ```
@@ -35,6 +36,7 @@ Rien d'autre à écrire : le module enregistre `terminal/serveur/` comme dossier
 | `cache` | `30` | secondes pendant lesquelles une page convertie est resservie ; `0` pour pas de cache |
 | `racine` | tout le document | selecteur CSS de la zone à rendre ; sans lui, entête et pied sortent aussi |
 | `raccourcis` | `{}` | `{ '/site': '/defis/musee' }` : le terminal sert une page sous un chemin court |
+| `pages` | `[]` | barre de navigation affichée en bas des pages texte ; la page servie y est en gras et à la couleur `--accent` du site, les autres en `--muted` ; `[]` = pas de barre |
 | `exclure` | `['^/api/', '^/_nuxt/', '\\.(json\|css\|js\|png\|jpg\|svg\|ico\|txt)$']` | regex des chemins laissés au site (API JSON, assets) |
 
 Paramètres reconnus sur la requête : `?format=txt` (force le texte, utile pour un client qui

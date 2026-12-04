@@ -1,18 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
-// La liste de commandes lue par le jury : le terminal rend les pages du site, il suffit de
-// mettre -sL devant n'importe quel chemin.
-const CHEMINS_TERMINAL = [
-  { url: '/', quoi: 'cette page, l’intro de l’équipe' },
-  { url: '/site', quoi: 'le musée des réussites humaines' },
-  { url: '/defis', quoi: 'la vitrine des défis' },
-  { url: '/defis/musee', quoi: 'le musée, page officielle' },
-  { url: '/histoire', quoi: 'le récit de la téléportation' },
-  { url: '/journal', quoi: 'le journal de 2046' },
-  { url: '/defis/lecture-css', quoi: 'planche d’essai du rendu terminal' },
-]
-
 const aiQuestion = "Quelle destination temporelle souhaitez-vous explorer ?"
 const targetText = "Je souhaite me téléporter 20 ans dans le futur et voir les innovations de demain..."
 
@@ -153,31 +141,6 @@ onUnmounted(() => {
     </div>
   </div>
 
-  <!-- Les commandes que le jury lit depuis un terminal. L'intro plein écran est pose par
-       dessus dans le navigateur : cote curl, la liste sort en entier. -->
-  <section class="terminal-section">
-    <h2>Version terminal</h2>
-    <p class="terminal-lead">
-      Le même site, en texte et en couleurs, pour un terminal à 80 colonnes : le serveur rend la
-      page demandée, lit les couleurs dans le CSS du site, convertit. Aucune balise ne sort.
-    </p>
-    <p>
-      NUIT DE L'INFO — 20<sup>ÈME</sup> ÉDITION. Une requête est
-      partie vers 2046 : elle demandait 20 ans dans le futur, elle revient avec les réussites de
-      l'humanité. Elles sont toutes dans le musée, une salle par défi, et chaque salle se lit
-      aussi bien dans un navigateur que dans un terminal.
-    </p>
-    <p class="terminal-quoi">
-      Destination verrouillée : +20 ANS [2046]. Le texte affiché ici est celui que l'équipe a
-      écrit à la main, sans javascript : cote terminal, il sort dès la première ligne.
-    </p>
-    <ul>
-      <li v-for="chemin in CHEMINS_TERMINAL" :key="chemin.url">
-        <code>curl -sL https://nuitdelinfo.babycrash.fr{{ chemin.url }}</code>
-        <span class="terminal-quoi"> — {{ chemin.quoi }}</span>
-      </li>
-    </ul>
-  </section>
 </template>
 
 <style scoped>
@@ -324,27 +287,4 @@ onUnmounted(() => {
   50% { opacity: 0; }
 }
 
-/* Les regles sont declarees en hexes repris de la palette de l'intro : le terminal lit
-   exactement ces couleurs, il n'en invente aucune. */
-.terminal-section {
-  border: 1px solid #222226;
-  background: #0e0e11;
-  color: #f4f4f5;
-  padding: 1rem 1.25rem;
-}
-
-.terminal-section h2 {
-  color: #38bdf8;
-  text-transform: uppercase;
-}
-
-.terminal-lead,
-.terminal-quoi {
-  color: #71717a;
-}
-
-.terminal-section code {
-  color: #38bdf8;
-  font-weight: 700;
-}
 </style>
