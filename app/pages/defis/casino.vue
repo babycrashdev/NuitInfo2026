@@ -2076,8 +2076,8 @@ onUnmounted(() => {
          regle que le lecteur CSS du terminal ignore. -->
     <img
       class="casino-textuel"
-      src="/images/casino-lobby.png"
-      alt="Le hall d'accueil du Grand Casino"
+      src="/images/CasinoScene.png"
+      alt="Le hall du Grand Casino Élysée-Orbite, ses tables de jeu et ses machines à sous"
     >
     <section class="casino-textuel">
       <h1>Le Grand Casino Élysée-Orbite</h1>
