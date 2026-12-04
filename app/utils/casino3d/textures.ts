@@ -400,6 +400,146 @@ export function createFeltTableTexture(
   return tex
 }
 
+export function createCofferedCeilingTexture(THREEMod: typeof THREE): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 256
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#200f12'
+  ctx.fillRect(0, 0, 256, 256)
+  // Caisson encastré
+  ctx.fillStyle = '#14090b'
+  ctx.fillRect(22, 22, 212, 212)
+  ctx.strokeStyle = 'rgba(214, 170, 84, 0.42)'
+  ctx.lineWidth = 4
+  ctx.strokeRect(22, 22, 212, 212)
+  ctx.strokeStyle = 'rgba(214, 170, 84, 0.18)'
+  ctx.lineWidth = 2
+  ctx.strokeRect(38, 38, 180, 180)
+  // Rosace centrale discrète
+  ctx.beginPath()
+  ctx.arc(128, 128, 18, 0, Math.PI * 2)
+  ctx.stroke()
+
+  const tex = new THREEMod.CanvasTexture(c)
+  tex.wrapS = THREEMod.RepeatWrapping
+  tex.wrapT = THREEMod.RepeatWrapping
+  tex.repeat.set(7, 8)
+  tex.colorSpace = THREEMod.SRGBColorSpace
+  return tex
+}
+
+export function createFacadeStoneTexture(THREEMod: typeof THREE): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 256
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#7c4c40'
+  ctx.fillRect(0, 0, 256, 256)
+  ctx.strokeStyle = 'rgba(42, 20, 16, 0.35)'
+  ctx.lineWidth = 3
+  for (let row = 0; row < 8; row++) {
+    const y = row * 32
+    ctx.beginPath()
+    ctx.moveTo(0, y)
+    ctx.lineTo(256, y)
+    ctx.stroke()
+    const offset = (row % 2) * 32
+    for (let x = offset; x < 256; x += 64) {
+      ctx.beginPath()
+      ctx.moveTo(x, y)
+      ctx.lineTo(x, y + 32)
+      ctx.stroke()
+    }
+  }
+  const tex = new THREEMod.CanvasTexture(c)
+  tex.wrapS = THREEMod.RepeatWrapping
+  tex.wrapT = THREEMod.RepeatWrapping
+  tex.repeat.set(4, 3)
+  tex.colorSpace = THREEMod.SRGBColorSpace
+  return tex
+}
+
+export function createArtworkTexture(
+  THREEMod: typeof THREE,
+  theme: 'paris' | 'cards' | 'clover' | 'roulette',
+): THREE.CanvasTexture {
+  const c = document.createElement('canvas')
+  c.width = 256
+  c.height = 320
+  const ctx = c.getContext('2d')!
+
+  const grad = ctx.createLinearGradient(0, 0, 256, 320)
+  if (theme === 'paris') {
+    grad.addColorStop(0, '#1e1b3a')
+    grad.addColorStop(0.65, '#6b2d3e')
+    grad.addColorStop(1, '#d99148')
+  }
+  else if (theme === 'cards') {
+    grad.addColorStop(0, '#2c0c14')
+    grad.addColorStop(1, '#6d1828')
+  }
+  else if (theme === 'clover') {
+    grad.addColorStop(0, '#123828')
+    grad.addColorStop(1, '#266141')
+  }
+  else {
+    grad.addColorStop(0, '#2a1210')
+    grad.addColorStop(1, '#5c2418')
+  }
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, 256, 320)
+
+  ctx.strokeStyle = 'rgba(246, 212, 122, 0.5)'
+  ctx.lineWidth = 4
+  ctx.strokeRect(14, 14, 228, 292)
+
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  if (theme === 'paris') {
+    ctx.fillStyle = '#fde68a'
+    ctx.beginPath()
+    ctx.arc(192, 74, 22, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.fillStyle = '#180c12'
+    ctx.fillRect(24, 210, 208, 90)
+    ctx.beginPath()
+    ctx.moveTo(128, 86)
+    ctx.lineTo(156, 220)
+    ctx.lineTo(100, 220)
+    ctx.closePath()
+    ctx.fill()
+  }
+  else if (theme === 'cards') {
+    ctx.fillStyle = '#fde68a'
+    ctx.font = '900 84px Georgia, serif'
+    ctx.fillText('♠ ♥', 128, 128)
+    ctx.font = '700 22px Georgia, serif'
+    ctx.fillText('GRAND SALON', 128, 225)
+  }
+  else if (theme === 'clover') {
+    ctx.fillStyle = '#fde68a'
+    ctx.font = '88px system-ui, sans-serif'
+    ctx.fillText('🍀', 128, 126)
+    ctx.font = '800 22px Georgia, serif'
+    ctx.fillText('CHANCE & JEUX', 128, 224)
+  }
+  else {
+    ctx.strokeStyle = '#f7d674'
+    ctx.lineWidth = 8
+    ctx.beginPath()
+    ctx.arc(128, 134, 64, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.fillStyle = '#f7d674'
+    ctx.font = '800 24px Georgia, serif'
+    ctx.fillText('MONTE-CARLO', 128, 244)
+  }
+
+  const tex = new THREEMod.CanvasTexture(c)
+  tex.colorSpace = THREEMod.SRGBColorSpace
+  return tex
+}
+
 export function createSlotReelStripTexture(
   THREEMod: typeof THREE,
   glyphs: string[],
