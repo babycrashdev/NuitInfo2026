@@ -28,8 +28,8 @@ const articles = [
   },
   {
     slug: 'laser-game-cobaye',
-    link: 'https://laser-game.jesse-veluz.fr',
-    iframeSrc: 'https://laser-game.jesse-veluz.fr',
+    link: 'https://laser-game-evolution.jesse-veluz.fr',
+    iframeSrc: 'https://laser-game-evolution.jesse-veluz.fr',
     external: true,
     rubrique: 'EXPÉRIENCE INTERDITE · CARNET #03',
     title: 'Scandale « Laser-Live » : un humain enfermé dans un jeu contrôlé via internet',
