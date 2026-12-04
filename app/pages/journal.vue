@@ -131,7 +131,9 @@ const openArticle = (art: (typeof articles)[number]) => {
 
             <!-- Iframe interactive ou Placeholder Illustration -->
             <figure v-if="art.iframeSrc" class="photo-box iframe-box" @click.stop>
-              <img v-if="art.imageSrc" :src="art.imageSrc" :alt="art.imageCaption" class="article-img" loading="lazy">
+              <!-- Image des articles a cadre : masquee a l'ecran, le jeu en iframe la
+                   remplace ; le terminal, lui, ne lit pas l'iframe et imprime sa copie. -->
+              <img v-if="art.imageSrc" :src="art.imageSrc" :alt="art.imageCaption" class="article-img cadre-image" loading="lazy">
               <div class="iframe-wrapper">
                 <iframe
                   :src="art.iframeSrc"
@@ -516,5 +518,10 @@ body,
   .iframe-wrapper {
     height: 300px;
   }
+}
+
+/* Vue seulement par la version texte du site, jamais a l'ecran. */
+.cadre-image {
+  display: none;
 }
 </style>
