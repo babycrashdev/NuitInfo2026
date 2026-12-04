@@ -129,6 +129,8 @@ onUnmounted(() => {
         </div>
       </div>
     </div>
+
+    <img class="scene-textuelle" src="/images/StartScene.jpg" alt="Scène de départ du jeu">
   </div>
 </template>
 
@@ -335,5 +337,10 @@ body {
     border-radius: 24px;
     padding: 0.85rem 1rem;
   }
+}
+
+/* Vue uniquement dans la version texte du site, jamais à l'écran. */
+.scene-textuelle {
+  display: none;
 }
 </style>
