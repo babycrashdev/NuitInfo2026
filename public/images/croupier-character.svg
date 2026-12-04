@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 340" width="320" height="340">
+  <defs>
+    <!-- Éclairage chaud façon bande dessinée casino -->
+    <linearGradient id="skinBase" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#f2c49e" />
+      <stop offset="55%" stop-color="#d79e75" />
+      <stop offset="100%" stop-color="#ae724e" />
+    </linearGradient>
+    <linearGradient id="skinShadow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#be815a" />
+      <stop offset="100%" stop-color="#8b5336" />
+    </linearGradient>
+    <linearGradient id="hairSilver" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6c6f7a" />
+      <stop offset="45%" stop-color="#3a3d47" />
+      <stop offset="100%" stop-color="#1e2028" />
+    </linearGradient>
+    <linearGradient id="shirtWhite" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="65%" stop-color="#ebe6dc" />
+      <stop offset="100%" stop-color="#cfc7ba" />
+    </linearGradient>
+    <linearGradient id="vestDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2c2f3b" />
+      <stop offset="50%" stop-color="#191b24" />
+      <stop offset="100%" stop-color="#0d0e14" />
+    </linearGradient>
+    <linearGradient id="bowRed" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#c92438" />
+      <stop offset="55%" stop-color="#8d1223" />
+      <stop offset="100%" stop-color="#4d0812" />
+    </linearGradient>
+    <linearGradient id="goldTrim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0b5" />
+      <stop offset="48%" stop-color="#d8a23c" />
+      <stop offset="100%" stop-color="#7c5412" />
+    </linearGradient>
+    <linearGradient id="visorEmerald" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0.82" />
+      <stop offset="50%" stop-color="#0f7a4f" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="#06452c" stop-opacity="0.94" />
+    </linearGradient>
+    <linearGradient id="rimWarm" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffe2a8" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#ffe2a8" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- ==================== BRAS & MANCHES RETROUSSÉES ==================== -->
+  <!-- Bras gauche (chemise blanche + bracelet de manche doré) -->
+  <path
+    d="M 88 214 Q 54 230 46 286 L 42 338 L 92 338 L 102 270 Z"
+    fill="url(#shirtWhite)"
+    stroke="#161318"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+  />
+  <!-- Plis de manche gauche -->
+  <path d="M 60 256 Q 74 260 88 250" fill="none" stroke="#b9b0a3" stroke-width="2" stroke-linecap="round" />
+  <path d="M 54 282 Q 72 288 86 278" fill="none" stroke="#b9b0a3" stroke-width="2" stroke-linecap="round" />
+  <!-- Jarretelle de manche dorée (classique croupier) -->
+  <path d="M 52 266 Q 74 274 96 262 L 94 272 Q 72 284 50 276 Z" fill="url(#goldTrim)" stroke="#2c1b06" stroke-width="1.6" />
+
+  <!-- Bras droit (chemise blanche + jarretelle dorée) -->
+  <path
+    d="M 232 214 Q 266 230 274 286 L 278 338 L 228 338 L 218 270 Z"
+    fill="url(#shirtWhite)"
+    stroke="#161318"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+  />
+  <path d="M 260 256 Q 246 260 232 250" fill="none" stroke="#b9b0a3" stroke-width="2" stroke-linecap="round" />
+  <path d="M 266 282 Q 248 288 234 278" fill="none" stroke="#b9b0a3" stroke-width="2" stroke-linecap="round" />
+  <path d="M 268 266 Q 246 274 224 262 L 226 272 Q 248 284 270 276 Z" fill="url(#goldTrim)" stroke="#2c1b06" stroke-width="1.6" />
+
+  <!-- ==================== TORSE & GILET DE CROUPIER ==================== -->
+  <!-- Chemise poitrine -->
+  <path
+    d="M 88 212 Q 160 192 232 212 L 224 338 L 96 338 Z"
+    fill="url(#shirtWhite)"
+    stroke="#161318"
+    stroke-width="2.6"
+  />
+
+  <!-- Gilet de croupier noir ajusté à revers dorés -->
+  <path
+    d="M 96 206 L 128 202 L 160 264 L 192 202 L 224 206 L 232 338 L 88 338 Z"
+    fill="url(#vestDark)"
+    stroke="#121015"
+    stroke-width="2.6"
+    stroke-linejoin="round"
+  />
+  <!-- Reflet chaud latéral sur le gilet -->
+  <path d="M 98 208 L 116 206 L 106 336 L 90 336 Z" fill="url(#rimWarm)" />
+
+  <!-- Passepoil doré fin sur l'encolure en V du gilet -->
+  <path d="M 128 204 L 160 266 L 192 204" fill="none" stroke="url(#goldTrim)" stroke-width="2.4" stroke-linejoin="round" />
+  <!-- Ligne centrale boutonnée -->
+  <line x1="160" y1="266" x2="160" y2="338" stroke="#09090d" stroke-width="2" />
+  <!-- Boutons dorés -->
+  <circle cx="160" cy="282" r="3.6" fill="url(#goldTrim)" stroke="#2c1b06" stroke-width="1.2" />
+  <circle cx="160" cy="304" r="3.6" fill="url(#goldTrim)" stroke="#2c1b06" stroke-width="1.2" />
+  <circle cx="160" cy="326" r="3.6" fill="url(#goldTrim)" stroke="#2c1b06" stroke-width="1.2" />
+
+  <!-- Chaîne de montre gousset dorée -->
+  <path d="M 164 304 Q 186 324 210 306" fill="none" stroke="url(#goldTrim)" stroke-width="2.6" stroke-linecap="round" />
+  <path d="M 110 306 Q 134 324 156 304" fill="none" stroke="url(#goldTrim)" stroke-width="2.2" stroke-linecap="round" opacity="0.85" />
+  <!-- Pochette bordeaux + badge doré -->
+  <polygon points="190,248 212,242 209,254 189,255" fill="url(#bowRed)" stroke="#2d050c" stroke-width="1.3" />
+  <rect x="108" y="246" width="22" height="7" rx="2" fill="url(#goldTrim)" stroke="#2c1b06" stroke-width="1.2" />
+
+  <!-- Col de chemise -->
+  <polygon points="130,192 160,214 136,222 122,202" fill="#ffffff" stroke="#161318" stroke-width="2" stroke-linejoin="round" />
+  <polygon points="190,192 160,214 184,222 198,202" fill="#f0ece4" stroke="#161318" stroke-width="2" stroke-linejoin="round" />
+
+  <!-- Nœud papillon bordeaux de croupier -->
+  <path d="M 136 206 L 160 216 L 136 226 Q 132 216 136 206 Z" fill="url(#bowRed)" stroke="#1a0509" stroke-width="2" stroke-linejoin="round" />
+  <path d="M 184 206 L 160 216 L 184 226 Q 188 216 184 206 Z" fill="url(#bowRed)" stroke="#1a0509" stroke-width="2" stroke-linejoin="round" />
+  <rect x="154" y="210" width="12" height="12" rx="3.5" fill="url(#goldTrim)" stroke="#2c1b06" stroke-width="1.6" />
+
+  <!-- ==================== ÉVENTAIL DE CARTES TENU EN MAIN ==================== -->
+  <g transform="translate(212, 248)">
+    <!-- Carte 1 : As de Pique -->
+    <g transform="rotate(-18 20 34)">
+      <rect x="0" y="0" width="40" height="56" rx="5" fill="#ffffff" stroke="#161318" stroke-width="2" />
+      <text x="7" y="16" font-family="Georgia, serif" font-size="13" font-weight="800" fill="#16181f">A</text>
+      <text x="14" y="39" font-size="22" fill="#16181f">♠</text>
+    </g>
+    <!-- Carte 2 : Roi de Carreau -->
+    <g transform="translate(18, 4) rotate(8 20 34)">
+      <rect x="0" y="0" width="40" height="56" rx="5" fill="#fffdf8" stroke="#161318" stroke-width="2" />
+      <text x="7" y="16" font-family="Georgia, serif" font-size="13" font-weight="800" fill="#b91c1c">K</text>
+      <text x="14" y="39" font-size="22" fill="#b91c1c">♦</text>
+    </g>
+    <!-- Main gantée blanche tenant les cartes -->
+    <path
+      d="M 8 54 Q 24 42 46 52 Q 54 64 42 74 L 12 74 Q 2 66 8 54 Z"
+      fill="#f5f3ee"
+      stroke="#161318"
+      stroke-width="2.2"
+    />
+  </g>
+
+  <!-- ==================== COU & TÊTE DU CROUPIER VÉTÉRAN ==================== -->
+  <!-- Cou -->
+  <path
+    d="M 139 164 L 181 164 L 184 204 Q 160 216 136 204 Z"
+    fill="url(#skinBase)"
+    stroke="#161318"
+    stroke-width="2.4"
+  />
+  <!-- Ombre portée du menton sur le cou -->
+  <path d="M 141 174 Q 160 192 179 174 L 180 186 Q 160 200 140 186 Z" fill="url(#skinShadow)" opacity="0.65" />
+
+  <!-- Oreilles -->
+  <ellipse cx="111" cy="126" rx="8" ry="14" fill="#d99f77" stroke="#161318" stroke-width="2.2" />
+  <ellipse cx="209" cy="126" rx="8" ry="14" fill="#c58b64" stroke="#161318" stroke-width="2.2" />
+
+  <!-- Visage carré et charismatique -->
+  <path
+    d="M 114 104 Q 114 54 160 54 Q 206 54 206 104 L 200 148 Q 190 178 160 182 Q 130 178 120 148 Z"
+    fill="url(#skinBase)"
+    stroke="#161318"
+    stroke-width="2.6"
+  />
+
+  <!-- Ombre subtile de la visière sur le front -->
+  <path d="M 118 96 Q 160 88 202 96 L 204 108 Q 160 100 116 108 Z" fill="#0e4a31" opacity="0.24" />
+
+  <!-- Cheveux poivre et sel coiffés en arrière -->
+  <path
+    d="M 110 106 Q 106 46 160 40 Q 214 46 210 106 Q 202 82 192 76 Q 160 66 128 76 Q 118 82 110 106 Z"
+    fill="url(#hairSilver)"
+    stroke="#141218"
+    stroke-width="2.5"
+  />
+  <!-- Mèches argentées aux tempes -->
+  <path d="M 114 90 Q 124 72 146 66" fill="none" stroke="#c8cdd8" stroke-width="3" stroke-linecap="round" opacity="0.7" />
+  <path d="M 206 90 Q 196 72 174 66" fill="none" stroke="#c8cdd8" stroke-width="3" stroke-linecap="round" opacity="0.7" />
+  <path d="M 138 52 Q 160 46 184 54" fill="none" stroke="#dce0ea" stroke-width="2.5" stroke-linecap="round" opacity="0.55" />
+
+  <!-- Visière verte emblématique de croupier (translucide émeraude + cerclage or) -->
+  <path
+    d="M 111 86 Q 160 72 209 86 L 214 96 Q 160 84 106 96 Z"
+    fill="#181922"
+    stroke="#121015"
+    stroke-width="2"
+  />
+  <path
+    d="M 103 94 Q 160 78 217 94 Q 222 104 206 108 Q 160 95 114 108 Q 98 104 103 94 Z"
+    fill="url(#visorEmerald)"
+    stroke="url(#goldTrim)"
+    stroke-width="2.4"
+  />
+  <!-- Reflet brillant sur la visière verte -->
+  <path d="M 122 95 Q 156 87 186 93" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="2.2" stroke-linecap="round" />
+
+  <!-- Sourcils expressifs poivre et sel -->
+  <path d="M 128 114 Q 140 108 151 113" fill="none" stroke="#2d303a" stroke-width="3.6" stroke-linecap="round" />
+  <path d="M 169 113 Q 180 108 192 114" fill="none" stroke="#2d303a" stroke-width="3.6" stroke-linecap="round" />
+
+  <!-- Yeux vifs et malicieux -->
+  <ellipse cx="140" cy="124" rx="7" ry="4.8" fill="#ffffff" stroke="#161318" stroke-width="1.6" />
+  <ellipse cx="180" cy="124" rx="7" ry="4.8" fill="#ffffff" stroke="#161318" stroke-width="1.6" />
+  <circle cx="141" cy="124" r="3.2" fill="#2c2420" />
+  <circle cx="181" cy="124" r="3.2" fill="#2c2420" />
+  <circle cx="142.3" cy="122.6" r="1.1" fill="#ffffff" />
+  <circle cx="182.3" cy="122.6" r="1.1" fill="#ffffff" />
+
+  <!-- Nez structuré -->
+  <path d="M 160 122 L 157 143 L 166 144" fill="none" stroke="#855035" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Moustache & bouc soigné poivre et sel (signature distincte du croupier) -->
+  <path
+    d="M 139 154 Q 150 146 160 150 Q 170 146 181 154 Q 171 158 160 155 Q 149 158 139 154 Z"
+    fill="url(#hairSilver)"
+    stroke="#161318"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+  />
+  <!-- Sourire complice -->
+  <path d="M 147 161 Q 160 168 173 161" fill="none" stroke="#5e3222" stroke-width="2.4" stroke-linecap="round" />
+  <!-- Barbichette taillée -->
+  <path
+    d="M 148 171 Q 160 175 172 171 Q 168 183 160 185 Q 152 183 148 171 Z"
+    fill="url(#hairSilver)"
+    stroke="#161318"
+    stroke-width="1.6"
+  />
+</svg>
