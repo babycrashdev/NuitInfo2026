@@ -19,4 +19,10 @@ export const CHALLENGES: ChallengeMeta[] = [
     author: 'Équipe Prépa',
     status: 'done',
   },
+  {
+    slug: 'casino',
+    title: 'Défi Casino & IA',
+    description: 'Défi Casino & IA (également accessible via /casino).',
+    status: 'wip',
+  },
 ]
