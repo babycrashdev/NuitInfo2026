@@ -38,7 +38,23 @@ const articles = [
     imageCaption: 'FIG. 3 — Terminal web permettant de piloter le sujet en temps réel dans l’arène.',
     body: 'C’est l’un des feuillets les plus glaçants de sa mallette. Un studio clandestin aurait lancé un prototype de jeu en ligne accessible depuis un simple navigateur. Les internautes pensaient diriger un personnage virtuel dans un parcours laser ; ils contrôlaient en réalité les mouvements d’un véritable individu retenu captif dans un décor réel, contraint d’obéir aux clics de milliers d’inconnus.'
   },
+  {
+    slug: 'neuropass-serenite',
+    factCheck: true,
+    rubrique: 'SANTÉ & TRAVAIL · CARNET #04',
+    title: 'Implant « Sérénité+ » : la tristesse et l’esprit critique éradiqués',
+    subtitle: 'Un micro-courant cortical remplace vos doutes par une gratitude infinie envers votre employeur.',
+    imageTag: 'SCHÉMA #04',
+    imageSrc: '/images/serenite.webp',
+    imageCaption: 'FIG. 4 — Dessin d’un circuit micro-crânien baptisé « Module de Gratitude Salariale ».',
+    body: 'Pourquoi souffrir d’anxiété climatique quand une simple impulsion électrique suffit à produire une euphorie docile ? Dans le futur qu’il décrit, chaque salarié souscrit automatiquement à Sérénité+ (149 €/mois prélevés à la source). Résultat : 100 % des citoyens se déclarent « extrêmement heureux » et aucune grève n’aurait eu lieu depuis quatre ans.'
+  },
 ]
+
+// Chiffre du Carnet #04, mis à jour par le contrôle FactCheck (défi BGH).
+const sereniteChiffre = useState('serenite-chiffre', () => '100 %')
+const bodyOf = (art: (typeof articles)[number]) =>
+  art.factCheck ? art.body.replace('100 %', sereniteChiffre.value) : art.body
 
 const openArticle = (art: (typeof articles)[number]) => {
   if (!art.link) return
@@ -110,7 +126,7 @@ const openArticle = (art: (typeof articles)[number]) => {
           <p class="article-subtitle">{{ art.subtitle }}</p>
 
           <div class="article-content" :class="{ 'has-iframe': Boolean(art.iframeSrc) }">
-            <p class="article-body">{{ art.body }}</p>
+            <p class="article-body">{{ bodyOf(art) }}</p>
 
             <!-- Iframe interactive ou Placeholder Illustration -->
             <figure v-if="art.iframeSrc" class="photo-box iframe-box" @click.stop>
@@ -127,13 +143,16 @@ const openArticle = (art: (typeof articles)[number]) => {
             </figure>
 
             <figure v-else class="photo-box small">
-              <div class="photo-placeholder">
+              <img v-if="art.imageSrc" :src="art.imageSrc" :alt="art.imageCaption" class="article-img" loading="lazy">
+              <div v-else class="photo-placeholder">
                 <span class="photo-stamp">{{ art.imageTag }}</span>
                 <p>[ Emplacement illustration / croquis du carnet ]</p>
               </div>
               <figcaption>{{ art.imageCaption }}</figcaption>
             </figure>
           </div>
+
+          <FactCheck v-if="art.factCheck" />
         </article>
       </section>
 
@@ -342,6 +361,12 @@ body,
   font-style: italic;
   color: #5c564d;
   margin-top: 0.4rem;
+}
+
+.article-img {
+  display: block;
+  width: 100%;
+  border: 1px solid #181715;
 }
 
 /* Iframes intégrées */
