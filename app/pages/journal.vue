@@ -88,7 +88,7 @@ const openArticle = (art: (typeof articles)[number]) => {
       <!-- LA UNE : L'HOMME DU FUTUR -->
       <section class="front-story">
         <div class="kicker">FAIT DIVERS OU PROPHÉTIE ?</div>
-        <h2 class="headline">Un homme reviens du futur !!!</h2>
+        <h2 class="headline">Un homme revient du futur !!!</h2>
 
         <p class="deck">
           Retrouvé hagard hier à l'aube avec une mallette de plans impossibles, un inconnu affirme débarquer de 2046. Génie visionnaire ou mythomane en plein délire ? Enquête sur ses troublantes révélations.
