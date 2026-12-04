@@ -3,7 +3,7 @@
 //   node terminal/tests/palette.ts
 import { readFileSync } from 'node:fs'
 import { terminalLireCss } from '../serveur/utils/feuille-css.ts'
-import { terminalSgr256 } from '../serveur/utils/palette.ts'
+import { terminalSgr256, estVoyante } from '../serveur/utils/palette.ts'
 
 const feuille = ['../../app/layouts/default.vue', '../../app/pages/index.vue', '../../app/pages/defis/casino.vue', '../../app/pages/defis/exemple.vue', '../../app/pages/histoire.vue', '../../app/pages/journal.vue']
   .map((chemin) => {
@@ -61,4 +61,28 @@ const codesFautifs = [...parCle]
   .map(([c]) => c)
 if (codesFautifs.length) console.log(`FAUX  hex malforme sur : ${codesFautifs.join(' ')}`)
 console.log(echecs + codesFautifs.length ? `${echecs + codesFautifs.length} valeur(s) introuvable(s) dans le CSS` : 'lecteur CSS aligne sur le site')
-process.exit(echecs + codesFautifs.length ? 1 : 0)
+
+// --- Couleur de la page active dans la barre de pages ---
+// La regle (estVoyante) est une couleur pleine (saturation >= 0,75) a l'ecart de luminosite
+// > 0,15 de l'encre. Les cas ci-dessous sont les couleurs reelles du site, pas des reglages.
+const VOYANTES: [string, string, boolean, string][] = [
+  ['#c99b42', '#f4e6c8', false, 'or sable de exemple.vue : teinte du beige, pas voyant'],
+  ['#ff8700', '#f4e6c8', true, 'orange de secours 208 : il satisfait la regle qu il applique'],
+  ['#38bdf8', '#f4e6c8', true, 'cyan de l ancienne DA : doit rester voyant'],
+  ['#f4e6c8', '#f4e6c8', false, 'l encre beige elle-meme : jamais voyante'],
+  ['#ffffff', '#f4e6c8', false, 'blanc : neutre'],
+  ['#000000', '#f4e6c8', false, 'noir : neutre'],
+  ['rgb(255,0,0)', '#f4e6c8', false, 'valeur non hex : jamais voyante'],
+]
+let testEchecs = 0
+for (const [couleur, encre, attendu, motif] of VOYANTES) {
+  const obtenu = estVoyante(couleur, encre)
+  if (obtenu !== attendu) {
+    console.log(`FAUX  estVoyante(${couleur}) = ${obtenu}, attendu ${attendu} (${motif})`)
+    testEchecs++
+  } else {
+    console.log(`ok    estVoyante(${couleur}) = ${attendu} — ${motif}`)
+  }
+}
+console.log(testEchecs ? `${testEchecs} test(s) estVoyante echoue(s)` : 'tests estVoyante OK')
+process.exit((echecs + codesFautifs.length + testEchecs) ? 1 : 0)

@@ -32,7 +32,7 @@ flowchart TD
 | `terminal/serveur/middleware/terminal.ts` | négocie le client, self-fetch **interne** (`useNitroApp().localFetch`), cache 30 s par page (Map bornée à 24), raccourcis, exclusions, 404 converti |
 | `terminal/serveur/utils/vers-terminal.ts` | `html-to-text` v10 : formateurs bloc/inline/lien qui appliquent ce que la feuille CSS a donné, cadres en box-drawing, `form`/`input`/`button` retirés de la sortie |
 | `terminal/serveur/utils/feuille-css.ts` | **lit le CSS inliné dans la réponse du SSR** (2 blocs, ~3,4 ko, 1,8 ms) : par classe et par balise, il retient `color`, `font-weight`, `text-transform`, `text-decoration`, `border`, `border-top`, `border-bottom`, en résolvant les `var()` |
-| `terminal/serveur/utils/palette.ts` | hex → code SGR 256, **chaîne vide si la valeur n'est pas un hex** (jamais `38;5;NaN`). Aucune couleur n'est recopiée |
+| `terminal/serveur/utils/palette.ts` | hex → code SGR 256, **chaîne vide si la valeur n'est pas un hex** (jamais `38;5;NaN`). Aucune couleur n'est recopiée. Contient `estVoyante` pour décider si l'accent du site est assez voyant pour la barre de pages. |
 | `terminal/serveur/utils/text.ts` | `terminalSansAnsi`, `terminalPadded`, `terminalCoupe` — la garantie de largeur |
 | `terminal/serveur/utils/client.ts` | négociation `Accept` + `User-Agent`, `?format=txt/html` |
 | `terminal/tests/` | `palette.ts` (lecteur vs CSS réel), `test-terminal.sh` (batterie de mesures) |
@@ -44,7 +44,7 @@ site.
 
 ## Trois règles à ne pas casser
 
-- `npm run build` **ne vérifie pas les types** (vite/esbuild les ignore) : `npm run typecheck`
+- `npm run build` **ne vérifie pas les types** (vite/esbuild les ignorent) : `npm run typecheck`
   avant chaque build, sinon un build vert peut cacher un serveur 500.
 - Le self-fetch est **interne** (`localFetch`) et porte `user-agent: Mozilla/5.0` +
   `accept: text/html` **sans paramètre** : une requête interne qui annonce du texte se servirait
@@ -83,3 +83,12 @@ Self-fetch interne + conversion : ~40 ms de CPU, 16–18 ms mesurés sur une req
 copie en cache. Page casino : ~160 lignes, ≈600 codes SGR, cadres box-drawing.
 Assets (`/_nuxt/*.js`) : servis en `text/javascript`, `/api/pieces` en `application/json` — le
 terminal ne les touche pas.
+
+## Barre de pages : couleur de la page active
+
+La page visitée dans la barre du bas est rendue en **gras + couleur voyante**.
+- Si le site déclare un `--accent` **saturé (≥ 0,75) et à l'écart de luminosité > 0,15 de l'encre**, on l'utilise.
+- Sinon **fallback orange ANSI 208** (`\x1b[38;5;208m`, #ff8700) codé en dur dans `vers-terminal.ts`. Ce fallback satisfait lui‑même la règle : saturation 1,0, écart de luminosité 0,37.
+- Le critère est la saturation, pas la luminosité absolue : l'or sable `#c99b42` du casino (0,67) a la teinte du beige d'encre et ne ressort pas, l'orange vif oui.
+- Les autres pages restent en `--muted` (ou défaut terminal).
+- Voir `terminal/serveur/utils/palette.ts` (`estVoyante`) et `terminal/serveur/utils/vers-terminal.ts` (`barreDePages`, `ORANGE_SECOURS`).

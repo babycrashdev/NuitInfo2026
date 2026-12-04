@@ -4,6 +4,22 @@
 
 const niveau = (v: number) => Math.round((v / 255) * 5)
 
+// Une couleur « voyante » est une couleur pleine du cube ANSI (saturation >= 0,75) qui se
+// distingue de l'encre en luminosite (|delta| > 0,15). La saturation est le seul critere qui
+// separe un orange vif #ff8700 (1,0) d'un or sable #c99b42 (0,67) : ils ont la meme teinte que
+// le beige d'encre (~0,43 de luminosite) et des luminoses proches, la teinte et la
+// luminosite ne les distinguent pas de l'encre, la saturation si.
+export const estVoyante = (hex: string, encreHex: string): boolean => {
+  const c = terminalLueur(hex)
+  const e = terminalLueur(encreHex)
+  if (!c || !e) return false
+  if (c.neutre) return false
+  const n = hexDe(hex)!
+  const rgb = [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16))
+  const saturation = (Math.max(...rgb) - Math.min(...rgb)) / Math.max(...rgb)
+  return saturation >= 0.75 && Math.abs(c.luminosite - e.luminosite) > 0.15
+}
+
 // Le hex d'une valeur CSS ('1px solid #24304a' -> '24304a'), normalise en 6 chiffres.
 const hexDe = (valeur: string): string | null => {
   const trouvee = /#([0-9a-f]{3,8})\b/i.exec(valeur)?.[1]

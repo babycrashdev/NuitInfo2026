@@ -1,5 +1,5 @@
 import { terminalLargeur, terminalCoupe, terminalPadded, terminalSansAnsi } from 'terminal-utils/text'
-import { terminalReinit, terminalSgr, terminalLueur } from 'terminal-utils/palette'
+import { terminalReinit, terminalSgr, terminalLueur, estVoyante } from 'terminal-utils/palette'
 import { terminalLireCss, type StyleTerminal } from 'terminal-utils/feuille-css'
 import { convert } from 'html-to-text'
 
@@ -72,6 +72,10 @@ const teinteDe = (s: StyleTerminal, encre: string): string =>
   ((s['text-decoration'] ?? '').includes('line-through') ? BARRE : '')
 
 const traitDe = (s: StyleTerminal): string => terminalSgr(s.border ?? '') || terminalSgr(s['border-color'] ?? '')
+
+// Orange ANSI 256 de secours : 208 = #ff8700, 214 = #ffaf00. Utilise quand l'accent du site
+// n'est pas assez voyant (peu sature ou trop proche de l'encre).
+const ORANGE_SECOURS = '\x1b[38;5;208m'
 
 // Bordures CSS -> box-drawing. Le premier ligne du bloc fait titre du cadre, les regles
 // border-top / border-bottom deviennent des filets pleine largeur.
@@ -165,9 +169,12 @@ const BALISES_INLINE = ['span', 'strong', 'b', 'em', 'i', 'code', 'label', 'smal
 // html-to-text rend le document entier : returnDomByDefault.
 // Barre de navigation du bas : les pages declarees dans les options du module, la page servie
 // en gras et a la couleur d'accent du site. Les chemins ne sont jamais coupes, la barre se plie.
-const barreDePages = (actif: string, variables: Map<string, string>): string => {
+// La page active doit etre voyante : si l'accent du site est trop proche de l'encre (beige),
+// on utilise un orange ANSI 256 de secours (208).
+const barreDePages = (actif: string, variables: Map<string, string>, encre: string): string => {
   if (!configuration.pages.length) return ''
-  const accent = terminalSgr(variables.get('--accent') ?? '')
+  const accentHex = variables.get('--accent') ?? ''
+  const accent = accentHex && estVoyante(accentHex, encre) ? terminalSgr(accentHex) : ORANGE_SECOURS
   const discret = terminalSgr(variables.get('--muted') ?? '')
   const elements = configuration.pages.map((chemin) =>
     chemin === actif ? `${GRAS}${accent}${chemin}${terminalReinit}` : `${discret}${chemin}${terminalReinit}`,
@@ -211,5 +218,5 @@ export const terminalVersTexte = (html: string, cssExterne = '', actif = ''): st
     formatters: formateurs,
     selectors: selecteurs,
   })
-  return `${corps}${barreDePages(actif, variables)}`
+  return `${corps}${barreDePages(actif, variables, encre)}`
 }
