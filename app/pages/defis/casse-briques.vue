@@ -49,6 +49,8 @@ function handlePhase3Complete(): void {
 <template>
   <div class="defi-fullscreen">
     <section class="stage-fullscreen">
+      <!-- Copie texte de l'arène : rendue par le terminal, masquée à l'écran -->
+      <img class="arene-textuelle" src="/images/Capgem_arena.png" alt="Arène Capgemini : trois phases de casse-briques">
       <ClientOnly>
         <Phase1Breakout
           v-if="activeAct === 'phase1'"
@@ -100,6 +102,11 @@ function handlePhase3Complete(): void {
 .stage-fullscreen {
   width: 100%;
   height: 100%;
+}
+
+/* Le lecteur CSS du terminal ignore display : l'image n'apparait qu dans lui */
+.arene-textuelle {
+  display: none;
 }
 
 .canvas-fallback {
