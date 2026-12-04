@@ -1,4 +1,4 @@
-import type { BreakageFlags, RoomProp, ThrownHalfBrick, WallHole } from './types'
+import type { RoomProp, ThrownHalfBrick, WallHole } from './types'
 
 const INK = '#141013'
 
@@ -860,11 +860,7 @@ export function drawFpsForeground(
   throwRecoil: number,
   parallaxX: number,
   parallaxY: number,
-  flags?: BreakageFlags,
 ): void {
-  const cssBroken = Boolean(flags?.cssBroken)
-  const assetsBroken = Boolean(flags?.assetsBroken)
-
   // 1. Tas de demi-briques en bas à gauche qui diminue visuellement
   const maxVisual = Math.min(24, halfBricksLeft)
   ctx.save()
@@ -874,27 +870,25 @@ export function drawFpsForeground(
     const bx = 46 + col * 36 + row * 4 - parallaxX * 0.25
     const by = height - 22 - row * 14 - parallaxY * 0.15
 
-    ctx.fillStyle = cssBroken ? '#a1a1aa' : '#d9532f'
+    ctx.fillStyle = '#d9532f'
     ctx.strokeStyle = INK
     ctx.lineWidth = 2.4
     ctx.fillRect(bx, by, 32, 13)
     ctx.strokeRect(bx, by, 32, 13)
-    if (!assetsBroken) {
-      ctx.fillStyle = '#e2e8f0'
-      ctx.fillRect(bx + 26, by + 2, 4, 9)
-    }
+    ctx.fillStyle = '#e2e8f0'
+    ctx.fillRect(bx + 26, by + 2, 4, 9)
   }
 
   // Compteur BD munitions en bas à gauche
   ctx.translate(20, height - 20)
-  const label = flags?.fontsBroken ? `▓▒ x${halfBricksLeft}` : `🧱½ x${halfBricksLeft}`
+  const label = `🧱½ x${halfBricksLeft}`
   ctx.font = '900 18px "Arial Black", Impact, system-ui, sans-serif'
   const boxW = Math.max(104, ctx.measureText(label).width + 24)
   const boxH = 36
 
   ctx.fillStyle = INK
   ctx.fillRect(3, -boxH + 3, boxW, boxH)
-  ctx.fillStyle = cssBroken ? '#e4e4e7' : halfBricksLeft <= 3 ? '#fca5a5' : '#fde047'
+  ctx.fillStyle = halfBricksLeft <= 3 ? '#fca5a5' : '#fde047'
   ctx.strokeStyle = INK
   ctx.lineWidth = 3
   ctx.fillRect(0, -boxH, boxW, boxH)
@@ -921,54 +915,26 @@ export function drawFpsForeground(
   ctx.translate(handX, handY)
   ctx.rotate(-0.18 + chargeRatio * 0.28)
 
-  if (assetsBroken) {
-    // Mode assets cassés : boîtes filaires avec croix rouge [IMG]
-    ctx.fillStyle = '#ffffff'
-    ctx.strokeStyle = INK
-    ctx.lineWidth = 3
-    ctx.fillRect(-38, -28, 72, 38)
-    ctx.strokeRect(-38, -28, 72, 38)
-    ctx.strokeStyle = '#ef4444'
-    ctx.beginPath()
-    ctx.moveTo(-36, -26)
-    ctx.lineTo(32, 8)
-    ctx.moveTo(32, -26)
-    ctx.lineTo(-36, 8)
-    ctx.stroke()
-
-    ctx.fillStyle = INK
-    ctx.font = '900 10px monospace'
-    ctx.textAlign = 'center'
-    ctx.fillText('[IMG]', -2, -9)
-
-    ctx.fillStyle = '#f4f4f5'
-    ctx.strokeStyle = INK
-    ctx.fillRect(-22, 0, 56, 36)
-    ctx.strokeRect(-22, 0, 56, 36)
-    ctx.restore()
-    return
-  }
-
-  // Avant-bras / manche chantier bleu (ou monochrome si CSS cassé)
-  ctx.fillStyle = cssBroken ? '#71717a' : '#0284c7'
+  // Avant-bras / manche chantier bleu
+  ctx.fillStyle = '#0284c7'
   ctx.strokeStyle = INK
   ctx.lineWidth = 4
   ctx.fillRect(-18, 22, 54, 110)
   ctx.strokeRect(-18, 22, 54, 110)
 
   // Demi-brique tenue en main
-  ctx.fillStyle = cssBroken ? '#a1a1aa' : '#d9532f'
+  ctx.fillStyle = '#d9532f'
   drawRoundedRect(ctx, -38, -28, 72, 38, 5)
   ctx.fill()
   ctx.stroke()
 
-  ctx.fillStyle = cssBroken ? '#71717a' : '#b53f20'
+  ctx.fillStyle = '#b53f20'
   ctx.fillRect(-35, -8, 66, 15)
   ctx.fillStyle = '#e2e8f0'
   ctx.fillRect(22, -24, 8, 30)
 
   // Gant de chantier jaune BD par-dessus la brique
-  ctx.fillStyle = cssBroken ? '#d4d4d8' : '#facc15'
+  ctx.fillStyle = '#facc15'
   drawRoundedRect(ctx, -22, 0, 56, 36, 10)
   ctx.fill()
   ctx.stroke()

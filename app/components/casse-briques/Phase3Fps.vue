@@ -1,11 +1,6 @@
 <script setup lang="ts">
 import { BreakoutAudio } from '~/utils/casse-briques/audio'
 import {
-  drawInternetDesktop,
-  drawInternetNode,
-  drawVoidScene,
-} from '~/utils/casse-briques/internetRenderer'
-import {
   createHalftonePattern,
   drawFloatingTexts,
   drawParticles,
@@ -21,17 +16,13 @@ import {
   getPropScreenPosition,
 } from '~/utils/casse-briques/roomRenderer'
 import type {
-  BreakageFlags,
   FloatingText,
-  InternetNode,
-  InternetNodeKind,
   Particle,
   Phase3CompletePayload,
   RoomProp,
   RoomPropKind,
   Shockwave,
   ThrownHalfBrick,
-  VoidBrick,
   WallHole,
 } from '~/utils/casse-briques/types'
 
@@ -49,7 +40,7 @@ const INK = '#141013'
 const LOGICAL_H = 720
 const MAX_CHARGE_SEC = 0.5
 
-type FpsStage = 'room' | 'diving' | 'internet' | 'void' | 'finishing'
+type FpsStage = 'room' | 'finishing'
 
 interface PropBlueprint {
   kind: RoomPropKind
@@ -83,32 +74,6 @@ const ROOM_BLUEPRINTS: PropBlueprint[] = [
   { kind: 'power-strip', label: 'Multiprise surchargée', nx: 0.79, ny: 0.66, width: 64, height: 28, depth: 0.64, hp: 1, points: 300, isExplosive: true, explosionRadius: 215 },
 ]
 
-interface InternetBlueprint {
-  kind: InternetNodeKind
-  label: string
-  glitchLabel: string
-  nx: number
-  ny: number
-}
-
-const INTERNET_BLUEPRINTS: InternetBlueprint[] = [
-  { kind: 'css', label: 'styles.css', glitchLabel: '▓▒░.css', nx: 0.25, ny: 0.28 },
-  { kind: 'assets', label: 'assets/', glitchLabel: '███/', nx: 0.5, ny: 0.27 },
-  { kind: 'fonts', label: 'fonts.ttf', glitchLabel: '???_░░░', nx: 0.75, ny: 0.28 },
-  { kind: 'audio', label: 'audio.dll', glitchLabel: 'MUTE_▓▒', nx: 0.32, ny: 0.51 },
-  { kind: 'physics', label: 'physics.js', glitchLabel: 'NaN.js', nx: 0.56, ny: 0.51 },
-  { kind: 'dom', label: 'index.html', glitchLabel: '404.██', nx: 0.78, ny: 0.5 },
-  { kind: 'kernel', label: 'system32/', glitchLabel: 'PANIC!/', nx: 0.44, ny: 0.68 },
-]
-
-const VOID_CAPTIONS = [
-  '...',
-  'PLUS RIEN À CASSER.',
-  'MÊME INTERNET EST CASSÉ.',
-  'JUSTE DES BRIQUES DANS LE VIDE...',
-  'REBOOT...',
-]
-
 const stageRef = ref<HTMLDivElement | null>(null)
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const stage = ref<FpsStage>('room')
@@ -122,6 +87,14 @@ const totalProps = ref(ROOM_BLUEPRINTS.length)
 
 const audio = new BreakoutAudio()
 
+watch(
+  isMuted,
+  (val) => {
+    audio.setMuted(val)
+  },
+  { immediate: true },
+)
+
 let logicalW = 1280
 let resizeObserver: ResizeObserver | null = null
 let halftonePattern: CanvasPattern | null = null
@@ -132,10 +105,7 @@ let startTimeMs = 0
 
 let roomProps: RoomProp[] = []
 let wallHoles: WallHole[] = []
-let internetNodes: InternetNode[] = []
-let breakageFlags: BreakageFlags = createFreshFlags()
 let thrownBricks: ThrownHalfBrick[] = []
-let voidBricks: VoidBrick[] = []
 let particles: Particle[] = []
 let shockwaves: Shockwave[] = []
 let floatingTexts: FloatingText[] = []
@@ -149,36 +119,10 @@ let chargeDuration = 0
 let throwRecoil = 0
 let shakeTime = 0
 let shakeMagnitude = 0
-let diveTimer = 0
-let bsodFlashTimer = 0
 let finishTimer = 0
 let hasEmittedComplete = false
 let scoreTotal = 0
-let voidThrowsMade = 0
 let nextId = 1
-
-function createFreshFlags(): BreakageFlags {
-  return {
-    cssBroken: false,
-    assetsBroken: false,
-    fontsBroken: false,
-    audioBroken: false,
-    physicsBroken: false,
-    domBroken: false,
-  }
-}
-
-watch(
-  isMuted,
-  (val) => {
-    audio.setMuted(val || breakageFlags.audioBroken)
-  },
-  { immediate: true },
-)
-
-function syncAudioMute(): void {
-  audio.setMuted(isMuted.value || breakageFlags.audioBroken)
-}
 
 function buildRoomProps(): void {
   roomProps = ROOM_BLUEPRINTS.map((bp, idx) => ({
@@ -204,24 +148,6 @@ function buildRoomProps(): void {
   destroyedCount.value = 0
 }
 
-function buildInternetNodes(): void {
-  internetNodes = INTERNET_BLUEPRINTS.map((bp, idx) => ({
-    id: 100 + idx + 1,
-    kind: bp.kind,
-    label: bp.label,
-    glitchLabel: bp.glitchLabel,
-    nx: bp.nx,
-    ny: bp.ny,
-    width: 136,
-    height: 90,
-    state: 'intact',
-    flashTimer: 0,
-    driftX: 0,
-    driftY: 0,
-    rot: 0,
-  }))
-}
-
 function repositionRoomProps(): void {
   for (let i = 0; i < roomProps.length; i++) {
     const prop = roomProps[i]
@@ -237,11 +163,7 @@ function resetPhase(): void {
   halfBricksLeft.value = initialHalfBricks.value
   buildRoomProps()
   wallHoles = []
-  internetNodes = []
-  breakageFlags = createFreshFlags()
-  syncAudioMute()
   thrownBricks = []
-  voidBricks = []
   particles = []
   shockwaves = []
   floatingTexts = []
@@ -254,12 +176,9 @@ function resetPhase(): void {
   throwRecoil = 0
   shakeTime = 0
   shakeMagnitude = 0
-  diveTimer = 0
-  bsodFlashTimer = 0
   finishTimer = 0
   hasEmittedComplete = false
   scoreTotal = 0
-  voidThrowsMade = 0
   startTimeMs = performance.now()
   stage.value = 'room'
 }
@@ -445,103 +364,12 @@ function damageProp(prop: RoomProp, damage: number): void {
   }
 }
 
-function enterPortalDive(): void {
-  if (stage.value !== 'room') return
-  stage.value = 'diving'
-  diveTimer = 0.55
-  isCharging = false
-  chargeDuration = 0
-  thrownBricks = []
-  audio.playElectricZap()
-  shakeTime = 0.35
-  shakeMagnitude = 10
-  addFloatingText('CONNEXION...', logicalW / 2, LOGICAL_H * 0.38, '#38bdf8', 1.35)
-}
-
-function destroyInternetNode(node: InternetNode): void {
-  if (node.state === 'destroyed') return
-  node.state = 'destroyed'
-  scoreTotal += 350
-
-  const cx = node.nx * logicalW + parallaxX * 0.55 + node.driftX
-  const cy = node.ny * LOGICAL_H + parallaxY * 0.55 + node.driftY
-  spawnDebris(cx, cy, '#38bdf8', 16, 'shard')
-  shakeTime = Math.max(shakeTime, 0.22)
-  shakeMagnitude = Math.max(shakeMagnitude, 7)
-
-  const messages: Record<InternetNodeKind, string> = {
-    css: 'CSS NOT FOUND!',
-    assets: 'IMG 404!',
-    fonts: 'ERR_FONT!',
-    audio: 'AUDIO DEAD!',
-    physics: 'NaN GRAVITY!',
-    dom: 'DOM DELETED!',
-    kernel: 'KERNEL PANIC!',
-  }
-  addFloatingText(messages[node.kind], cx, cy - 16, '#fde047', 1.25)
-
-  switch (node.kind) {
-    case 'css':
-      breakageFlags.cssBroken = true
-      audio.playGlassBreak()
-      break
-    case 'assets':
-      breakageFlags.assetsBroken = true
-      audio.playElectricZap()
-      break
-    case 'fonts':
-      breakageFlags.fontsBroken = true
-      audio.playElectricZap()
-      break
-    case 'audio':
-      audio.playExplosion(1.1)
-      breakageFlags.audioBroken = true
-      syncAudioMute()
-      break
-    case 'physics':
-      breakageFlags.physicsBroken = true
-      audio.playWoodCrunch()
-      break
-    case 'dom':
-      breakageFlags.domBroken = true
-      audio.playExplosion(1.2)
-      break
-    case 'kernel':
-      audio.playExplosion(1.4)
-      break
-  }
-}
-
 function launchHalfBrick(power: number): void {
-  if (halfBricksLeft.value <= 0) return
-
-  if (stage.value === 'void') {
-    halfBricksLeft.value -= 1
-    throwRecoil = 1
-    voidThrowsMade += 1
-    voidBricks.push({
-      id: nextId++,
-      startX: logicalW * 0.76,
-      startY: LOGICAL_H - 40,
-      targetX: aimX,
-      targetY: aimY,
-      t: 0,
-      duration: 0.75,
-      rotation: 0,
-      vRot: (Math.random() > 0.5 ? 1 : -1) * 7,
-    })
-    return
-  }
-
-  if (stage.value !== 'room' && stage.value !== 'internet') {
-    return
-  }
+  if (stage.value !== 'room' || halfBricksLeft.value <= 0) return
 
   halfBricksLeft.value -= 1
   throwRecoil = 1
-  if (!breakageFlags.audioBroken) {
-    audio.playThrow(power)
-  }
+  audio.playThrow(power)
 
   const clampedPower = Math.max(0.25, Math.min(1, power))
   const isStrong = clampedPower >= 0.75
@@ -564,31 +392,11 @@ function launchHalfBrick(power: number): void {
 }
 
 function evaluateThrownCollisions(proj: ThrownHalfBrick, u: number): void {
+  if (stage.value !== 'room') return
+
   const x = proj.startX + (proj.targetX - proj.startX) * u
   const arcPeak = 130 * (1 - proj.power * 0.65)
   const y = proj.startY + (proj.targetY - proj.startY) * u - Math.sin(u * Math.PI) * arcPeak
-
-  if (stage.value === 'internet') {
-    if (u < 0.55) return
-    for (const node of internetNodes) {
-      if (node.state === 'destroyed') continue
-      const nx = node.nx * logicalW + parallaxX * 0.55 + node.driftX
-      const ny = node.ny * LOGICAL_H + parallaxY * 0.55 + node.driftY
-      if (
-        x >= nx - node.width / 2 - 14 &&
-        x <= nx + node.width / 2 + 14 &&
-        y >= ny - node.height / 2 - 14 &&
-        y <= ny + node.height / 2 + 14
-      ) {
-        destroyInternetNode(node)
-        proj.done = true
-        return
-      }
-    }
-    return
-  }
-
-  if (stage.value !== 'room') return
 
   const sorted = [...roomProps].sort((a, b) => b.depth - a.depth)
   for (const prop of sorted) {
@@ -619,6 +427,13 @@ function evaluateThrownCollisions(proj: ThrownHalfBrick, u: number): void {
   }
 }
 
+function computeRank(percent: number): string {
+  if (percent >= 90) return 'Légende du BTP'
+  if (percent >= 70) return 'Ninja de Chantier'
+  if (percent >= 45) return 'Démolisseur Confirmé'
+  return 'Apprenti Casque Jaune'
+}
+
 function emitComplete(): void {
   if (hasEmittedComplete) return
   hasEmittedComplete = true
@@ -630,7 +445,7 @@ function emitComplete(): void {
     halfBricksUsed: initialHalfBricks.value - halfBricksLeft.value,
     halfBricksRemaining: halfBricksLeft.value,
     score: scoreTotal,
-    rank: 'Légende du BTP',
+    rank: computeRank(pct),
     durationMs: Math.max(0, Math.round(performance.now() - startTimeMs)),
   })
 }
@@ -654,18 +469,6 @@ function updateSimulation(dt: number): void {
     }
   }
 
-  for (const node of internetNodes) {
-    if (node.flashTimer > 0) {
-      node.flashTimer = Math.max(0, node.flashTimer - dt)
-    }
-    if (stage.value === 'internet' && breakageFlags.physicsBroken && node.state === 'intact') {
-      node.driftX = Math.sin(simTime * 2.4 + node.id) * 26
-      node.driftY = Math.cos(simTime * 1.9 + node.id * 1.7) * 18
-      node.rot = Math.sin(simTime * 2.1 + node.id) * 0.12
-    }
-  }
-
-  // Projectiles standards
   for (let i = thrownBricks.length - 1; i >= 0; i--) {
     const proj = thrownBricks[i]!
     proj.t += dt
@@ -692,72 +495,30 @@ function updateSimulation(dt: number): void {
         } else {
           spawnDebris(proj.targetX, proj.targetY, '#d9532f', 6, 'shard')
         }
-      } else if (!proj.done && stage.value === 'internet') {
-        spawnDebris(proj.targetX, proj.targetY, '#94a3b8', 5, 'shard')
       }
       thrownBricks.splice(i, 1)
     }
   }
 
-  // Briques lancées dans le vide noir
-  for (let i = voidBricks.length - 1; i >= 0; i--) {
-    const vb = voidBricks[i]!
-    vb.t += dt
-    vb.rotation += vb.vRot * dt
-    if (vb.t >= vb.duration) {
-      voidBricks.splice(i, 1)
-    }
-  }
-
-  // Machine à états de la Phase 3
+  // Condition de fin : 100 % détruit OU stock à 0 et dernière brique retombée
   if (stage.value === 'room') {
-    if (destroyedCount.value >= totalProps.value) {
-      halfBricksLeft.value = Math.max(halfBricksLeft.value, 18)
-      enterPortalDive()
-    } else if (halfBricksLeft.value <= 0 && thrownBricks.length === 0) {
+    const allDestroyed = destroyedCount.value >= totalProps.value
+    const outOfAmmo = halfBricksLeft.value <= 0 && thrownBricks.length === 0
+    if (allDestroyed || outOfAmmo) {
       isCharging = false
       chargeDuration = 0
       stage.value = 'finishing'
-      finishTimer = 0.9
-      addFloatingText('FINI !', logicalW / 2, LOGICAL_H * 0.36, '#fde047', 1.35)
-    }
-  } else if (stage.value === 'diving') {
-    diveTimer -= dt
-    if (diveTimer <= 0) {
-      buildInternetNodes()
-      breakageFlags = createFreshFlags()
-      syncAudioMute()
-      halfBricksLeft.value = Math.max(halfBricksLeft.value, 14)
-      stage.value = 'internet'
-      addFloatingText('CASSER INTERNET !', logicalW / 2, LOGICAL_H * 0.16, '#fde047', 1.3)
-    }
-  } else if (stage.value === 'internet') {
-    if (bsodFlashTimer > 0) {
-      bsodFlashTimer -= dt
-      if (bsodFlashTimer <= 0) {
-        stage.value = 'void'
-        halfBricksLeft.value = 5
-        voidThrowsMade = 0
-        thrownBricks = []
-        particles = []
-        shockwaves = []
-        floatingTexts = []
+      finishTimer = 1.0
+      addFloatingText(
+        allDestroyed ? '100% DÉMOLI !' : 'FINI !',
+        logicalW / 2,
+        LOGICAL_H * 0.36,
+        '#fde047',
+        1.4,
+      )
+      if (allDestroyed) {
+        audio.playVictory()
       }
-    } else {
-      const intactNodes = internetNodes.filter((n) => n.state === 'intact').length
-      if (intactNodes === 0) {
-        bsodFlashTimer = 0.35
-        isCharging = false
-        chargeDuration = 0
-      } else if (halfBricksLeft.value <= 0 && thrownBricks.length === 0) {
-        halfBricksLeft.value = 6
-        addFloatingText('GLITCH +6!', logicalW * 0.25, LOGICAL_H * 0.8, '#38bdf8', 1.1)
-      }
-    }
-  } else if (stage.value === 'void') {
-    if (halfBricksLeft.value <= 0 && voidBricks.length === 0) {
-      stage.value = 'finishing'
-      finishTimer = 0.75
     }
   } else if (stage.value === 'finishing' && !hasEmittedComplete) {
     finishTimer -= dt
@@ -813,94 +574,10 @@ function renderScene(): void {
   ctx.save()
   ctx.scale(dpr, dpr)
 
-  const chargeRatio = Math.min(1, chargeDuration / MAX_CHARGE_SEC)
-
-  if (stage.value === 'void' || (stage.value === 'finishing' && internetNodes.length > 0)) {
-    const captionIdx = Math.min(VOID_CAPTIONS.length - 1, voidThrowsMade)
-    const caption = VOID_CAPTIONS[captionIdx] ?? '...'
-    drawVoidScene(
-      ctx,
-      logicalW,
-      LOGICAL_H,
-      voidBricks,
-      halfBricksLeft.value,
-      aimX,
-      aimY,
-      chargeRatio,
-      throwRecoil,
-      caption,
-    )
-    ctx.restore()
-    return
-  }
-
   const shakeX = shakeTime > 0 ? (Math.random() - 0.5) * 2 * shakeMagnitude : 0
   const shakeY = shakeTime > 0 ? (Math.random() - 0.5) * 2 * shakeMagnitude : 0
   ctx.translate(shakeX, shakeY)
 
-  if (stage.value === 'internet') {
-    drawInternetDesktop(
-      ctx,
-      logicalW,
-      LOGICAL_H,
-      breakageFlags,
-      parallaxX,
-      parallaxY,
-      simTime,
-    )
-
-    for (const node of internetNodes) {
-      drawInternetNode(
-        ctx,
-        node,
-        logicalW,
-        LOGICAL_H,
-        breakageFlags,
-        parallaxX,
-        parallaxY,
-        simTime,
-      )
-    }
-
-    for (const proj of thrownBricks) {
-      drawThrownHalfBrick(ctx, proj)
-    }
-
-    drawShockwaves(ctx, shockwaves)
-    drawParticles(ctx, particles)
-    drawFpsForeground(
-      ctx,
-      logicalW,
-      LOGICAL_H,
-      halfBricksLeft.value,
-      aimX,
-      aimY,
-      chargeRatio,
-      throwRecoil,
-      parallaxX,
-      parallaxY,
-      breakageFlags,
-    )
-    drawFloatingTexts(ctx, floatingTexts)
-    drawComicReticle(ctx, aimX, aimY, chargeRatio)
-
-    // Flash BSOD juste avant le vide noir
-    if (bsodFlashTimer > 0) {
-      ctx.fillStyle = '#1d4ed8'
-      ctx.fillRect(0, 0, logicalW, LOGICAL_H)
-      ctx.fillStyle = '#ffffff'
-      ctx.font = '900 48px monospace'
-      ctx.textAlign = 'left'
-      ctx.fillText(':(', logicalW * 0.14, LOGICAL_H * 0.32)
-      ctx.font = '700 22px monospace'
-      ctx.fillText('CRITICAL_INTERNET_DIED (0x00000404)', logicalW * 0.14, LOGICAL_H * 0.44)
-    }
-
-    ctx.restore()
-    return
-  }
-
-  // Stages 'room', 'diving' (ou finishing anticipé)
   drawRoom25D(ctx, logicalW, LOGICAL_H, parallaxX, parallaxY, halftonePattern)
   drawWallHoles(ctx, wallHoles, logicalW, LOGICAL_H, parallaxX, parallaxY)
 
@@ -916,6 +593,7 @@ function renderScene(): void {
   drawShockwaves(ctx, shockwaves)
   drawParticles(ctx, particles)
 
+  const chargeRatio = Math.min(1, chargeDuration / MAX_CHARGE_SEC)
   drawFpsForeground(
     ctx,
     logicalW,
@@ -931,12 +609,6 @@ function renderScene(): void {
 
   drawFloatingTexts(ctx, floatingTexts)
   drawComicReticle(ctx, aimX, aimY, chargeRatio)
-
-  if (stage.value === 'diving') {
-    const flashAlpha = Math.min(0.85, Math.max(0, (0.55 - diveTimer) * 1.4))
-    ctx.fillStyle = `rgba(56, 189, 248, ${flashAlpha})`
-    ctx.fillRect(0, 0, logicalW, LOGICAL_H)
-  }
 
   ctx.restore()
 }
@@ -976,7 +648,7 @@ function onPointerDown(e: PointerEvent): void {
   aimX = pt.x
   aimY = pt.y
 
-  if (halfBricksLeft.value > 0 && stage.value !== 'diving' && stage.value !== 'finishing') {
+  if (halfBricksLeft.value > 0 && stage.value === 'room') {
     isCharging = true
     chargeDuration = 0
   }
