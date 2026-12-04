@@ -19,4 +19,11 @@ export const CHALLENGES: ChallengeMeta[] = [
     author: 'Équipe Prépa',
     status: 'done',
   },
+  {
+    slug: 'casse-briques',
+    title: 'Défi Capgemini — Casse-Briques Démolition',
+    description: 'Jeu BD en 3 actes : Casse-briques fermé → Tranchage Ninja à la truelle → FPS 2.5D « Tout Casser ».',
+    author: 'Équipe Capgemini',
+    status: 'done',
+  },
 ]
