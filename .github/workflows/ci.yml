@@ -72,7 +72,7 @@ jobs:
   deploy-preview:
     name: Deploy Preview (test_* branch)
     needs: [check]
-    if: github.event_name == 'push' && startsWith(github.ref_name, 'test_')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref_name, 'test_')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
