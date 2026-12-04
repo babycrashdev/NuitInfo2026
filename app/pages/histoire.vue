@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 
 interface StoryBeat {
   text: string
@@ -11,40 +11,60 @@ const sentences: StoryBeat[] = [
   {
     text: "Vous ouvrez les yeux. Vingt ans ont passé. Vous êtes en 2048.",
     effect: 'awaken',
-    cueTime: 0.5
+    cueTime: 1.3
   },
   {
     text: "Ce que vous découvrez dehors dépasse l'imaginable : des milliardaires qui parient des vies humaines, un air devenu payant, des foules lobotomisées.",
     effect: 'dome',
-    cueTime: 4.2
+    cueTime: 9.002
   },
   {
     text: "Vous voyez des choses si inhumaines qu'elles vous brisent l'esprit.",
     effect: 'madness',
-    cueTime: 8.2
+    cueTime: 18.602
   },
   {
     text: "Votre raison cède. Vous perdez pied, submergé par la terreur de ce monde.",
     effect: 'drone',
-    cueTime: 12.2
+    cueTime: 23.378
   },
   {
     text: "Soudain, le saut temporel s'effondre et vous arrache à 2048.",
     effect: 'rift',
-    cueTime: 16.2
+    cueTime: 30.31
   },
   {
     text: "De retour en 2026, le souffle court et vos notes en main, vous courez prévenir tout le monde avant qu'il ne soit trop tard...",
     effect: 'rush',
-    cueTime: 19.7
+    cueTime: 35.732
   }
 ]
+
+const sceneBlinks = [17.97, 22.75, 29.73, 35.13]
+const riftFlashTime = 35.23
 
 const videoRef = ref<HTMLVideoElement | null>(null)
 const visibleCount = ref(0)
 const isFadingOut = ref(false)
 const isMuted = ref(false)
 const fallbackStarted = ref(false)
+const isWaking = ref(true)
+const hasWoken = ref(false)
+const isBlinking = ref(false)
+const isRiftFlash = ref(false)
+
+const currentEffect = computed(() => {
+  if (visibleCount.value <= 0) return 'awaken'
+  return sentences[visibleCount.value - 1]?.effect ?? 'awaken'
+})
+
+const isTunnelVision = computed(() => {
+  return currentEffect.value === 'madness' || currentEffect.value === 'drone'
+})
+
+const triggeredBlinks = new Set<number>()
+let wakeBlinkTriggered = false
+let riftFlashTriggered = false
 let timers: ReturnType<typeof setTimeout>[] = []
 let volumeFadeInterval: ReturnType<typeof setInterval> | null = null
 
@@ -58,6 +78,34 @@ const clearVolumeFade = () => {
     clearInterval(volumeFadeInterval)
     volumeFadeInterval = null
   }
+}
+
+const triggerBlink = (shutDurationMs = 210) => {
+  isBlinking.value = true
+  const t = setTimeout(() => {
+    isBlinking.value = false
+  }, shutDurationMs)
+  timers.push(t)
+}
+
+const triggerRiftFlash = () => {
+  isRiftFlash.value = true
+  const t = setTimeout(() => {
+    isRiftFlash.value = false
+  }, 450)
+  timers.push(t)
+}
+
+const startWakeSequence = () => {
+  if (!isWaking.value) return
+  const openTimer = setTimeout(() => {
+    isWaking.value = false
+    const wokenTimer = setTimeout(() => {
+      hasWoken.value = true
+    }, 1550)
+    timers.push(wokenTimer)
+  }, 180)
+  timers.push(openTimer)
 }
 
 const fadeAudioOut = (durationMs: number) => {
@@ -96,6 +144,33 @@ const handleTimeUpdate = () => {
   if (!video) return
 
   const currentTime = video.currentTime
+
+  if (isWaking.value && currentTime >= 0.08) {
+    isWaking.value = false
+    const wokenTimer = setTimeout(() => {
+      hasWoken.value = true
+    }, 1550)
+    timers.push(wokenTimer)
+  }
+
+  if (hasWoken.value && !wakeBlinkTriggered && currentTime >= 1.05 && currentTime < 2.2) {
+    wakeBlinkTriggered = true
+    triggerBlink(140)
+  }
+
+  for (let i = 0; i < sceneBlinks.length; i++) {
+    const blinkAt = sceneBlinks[i]
+    if (blinkAt !== undefined && !triggeredBlinks.has(i) && currentTime >= blinkAt) {
+      triggeredBlinks.add(i)
+      triggerBlink(220)
+    }
+  }
+
+  if (!riftFlashTriggered && currentTime >= riftFlashTime) {
+    riftFlashTriggered = true
+    triggerRiftFlash()
+  }
+
   let nextCount = visibleCount.value
 
   for (let i = nextCount; i < sentences.length; i++) {
@@ -114,6 +189,19 @@ const startFallbackTimers = () => {
   if (fallbackStarted.value) return
   fallbackStarted.value = true
   clearTimers()
+  startWakeSequence()
+
+  sceneBlinks.forEach((blinkAt) => {
+    const t = setTimeout(() => {
+      triggerBlink(220)
+    }, Math.round(blinkAt * 1000))
+    timers.push(t)
+  })
+
+  const flashTimer = setTimeout(() => {
+    triggerRiftFlash()
+  }, Math.round(riftFlashTime * 1000))
+  timers.push(flashTimer)
 
   sentences.forEach((beat, index) => {
     const t = setTimeout(() => {
@@ -126,7 +214,7 @@ const startFallbackTimers = () => {
 
   const endTimer = setTimeout(() => {
     goToJournal()
-  }, 24500)
+  }, 44800)
   timers.push(endTimer)
 }
 
@@ -151,6 +239,8 @@ const toggleSound = async () => {
 }
 
 onMounted(async () => {
+  startWakeSequence()
+
   const video = videoRef.value
   if (!video) {
     startFallbackTimers()
@@ -185,7 +275,14 @@ onUnmounted(() => {
 <template>
   <div
     class="story-screen"
-    :class="{ 'fade-out': isFadingOut }"
+    :class="{
+      'fade-out': isFadingOut,
+      'is-waking': isWaking,
+      'has-woken': hasWoken,
+      'is-blinking': isBlinking,
+      'is-tunnel-vision': isTunnelVision,
+      'is-rift-flash': isRiftFlash
+    }"
     @click="goToJournal"
   >
     <video
@@ -199,7 +296,14 @@ onUnmounted(() => {
       @error="startFallbackTimers"
     />
 
+    <div class="peripheral-blur" aria-hidden="true"></div>
     <div class="story-scrim" aria-hidden="true"></div>
+    <div class="rift-flash" aria-hidden="true"></div>
+
+    <div class="eyelids" aria-hidden="true">
+      <div class="eyelid eyelid-top"></div>
+      <div class="eyelid eyelid-bottom"></div>
+    </div>
 
     <button
       type="button"
@@ -308,26 +412,151 @@ body {
   object-fit: cover;
   z-index: 0;
   pointer-events: none;
+  filter: blur(0px) brightness(1);
+  transform: scale(1);
+  transition: filter 1.8s ease, transform 2.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-screen.is-waking .story-video {
+  filter: blur(18px) brightness(0.38);
+  transform: scale(1.06);
+}
+
+.peripheral-blur {
+  position: absolute;
+  inset: -16%;
+  z-index: 1;
+  pointer-events: none;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  -webkit-mask-image: radial-gradient(
+    ellipse 66% 62% at 50% 50%,
+    transparent 38%,
+    rgba(0, 0, 0, 0.48) 66%,
+    #000000 94%
+  );
+  mask-image: radial-gradient(
+    ellipse 66% 62% at 50% 50%,
+    transparent 38%,
+    rgba(0, 0, 0, 0.48) 66%,
+    #000000 94%
+  );
+  transform: scale(1);
+  opacity: 0.92;
+  transition: transform 1.2s ease, opacity 1s ease;
+}
+
+.story-screen.is-tunnel-vision .peripheral-blur {
+  transform: scale(0.84);
+  opacity: 1;
 }
 
 .story-scrim {
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  inset: -16%;
+  z-index: 2;
   pointer-events: none;
   background: radial-gradient(
-    circle at 50% 50%,
-    rgba(0, 0, 0, 0.42) 0%,
-    rgba(0, 0, 0, 0.62) 55%,
-    rgba(0, 0, 0, 0.78) 100%
+    ellipse 74% 68% at 50% 50%,
+    rgba(0, 0, 0, 0.28) 0%,
+    rgba(0, 0, 0, 0.62) 56%,
+    rgba(0, 0, 0, 0.94) 88%,
+    #000000 100%
   );
+  transition: opacity 0.9s ease, transform 1.2s ease;
+}
+
+.story-screen.is-tunnel-vision .story-scrim {
+  transform: scale(0.86);
+}
+
+.rift-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(220, 240, 255, 0.85) 0%,
+    rgba(130, 195, 255, 0.45) 45%,
+    rgba(0, 0, 0, 0) 80%
+  );
+  transition: opacity 0.14s ease-out;
+}
+
+.story-screen.is-rift-flash .rift-flash {
+  opacity: 1;
+}
+
+.eyelids {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.eyelid {
+  position: absolute;
+  left: -6%;
+  width: 112%;
+  height: 58%;
+  will-change: transform;
+  transition: transform 1.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.eyelid-top {
+  top: 0;
+  transform: translateY(-106%);
+  background: linear-gradient(
+    to bottom,
+    #000000 0%,
+    #000000 72%,
+    rgba(0, 0, 0, 0.88) 88%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  border-bottom-left-radius: 50% 24%;
+  border-bottom-right-radius: 50% 24%;
+}
+
+.eyelid-bottom {
+  bottom: 0;
+  transform: translateY(106%);
+  background: linear-gradient(
+    to top,
+    #000000 0%,
+    #000000 72%,
+    rgba(0, 0, 0, 0.88) 88%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  border-top-left-radius: 50% 24%;
+  border-top-right-radius: 50% 24%;
+}
+
+.story-screen.is-waking .eyelid-top,
+.story-screen.is-waking .eyelid-bottom {
+  transform: translateY(0);
+}
+
+.story-screen.has-woken .eyelid {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.story-screen.is-blinking .eyelid {
+  transition: transform 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.story-screen.is-blinking .eyelid-top,
+.story-screen.is-blinking .eyelid-bottom {
+  transform: translateY(0);
 }
 
 .sound-toggle {
   position: fixed;
   top: 1.4rem;
   right: 1.5rem;
-  z-index: 3;
+  z-index: 6;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -366,7 +595,7 @@ body {
   position: fixed;
   bottom: 1.4rem;
   right: 1.6rem;
-  z-index: 3;
+  z-index: 6;
   font-size: 0.75rem;
   font-weight: 400;
   letter-spacing: 0.04em;
@@ -376,7 +605,7 @@ body {
 
 .story-container {
   position: relative;
-  z-index: 2;
+  z-index: 5;
   width: 100%;
   max-width: 640px;
   display: flex;
