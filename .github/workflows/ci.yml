@@ -37,6 +37,9 @@ jobs:
       - name: Typecheck (Nuxt / vue-tsc)
         run: npm run typecheck
 
+      - name: Test terminal (lecteur CSS du site)
+        run: npm run test:terminal
+
       - name: Build production (Cloudflare Workers)
         run: npm run build
 
@@ -67,6 +70,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.170.0'
           command: deploy
 
   deploy-preview:
@@ -118,6 +122,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: '4.170.0'
           command: deploy
 
       - name: Publish preview URL summary

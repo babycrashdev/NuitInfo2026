@@ -5,6 +5,12 @@
   "observability": {
     "enabled": true
   },
+  "kv_namespaces": [
+    {
+      "binding": "MUSEE",
+      "id": "e47ed11ab0e34de4bfad8293c3801364"
+    }
+  ],
   "routes": [
     {
       "pattern": "nuitdelinfo.babycrash.fr",

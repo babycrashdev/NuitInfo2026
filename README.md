@@ -9,6 +9,7 @@ npm install
 npm run dev
 ```
 
+
 L'application démarre sur `http://localhost:3000`.
 
 ## Ajouter un nouveau défi (zéro conflit Git)
