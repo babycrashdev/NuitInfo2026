@@ -1,11 +1,12 @@
 import { terminalLargeur, terminalCoupe, terminalPadded, terminalSansAnsi } from 'terminal-utils/text'
 import { terminalReinit, terminalSgr, terminalLueur, estVoyante } from 'terminal-utils/palette'
+import PIXELS from 'terminal-pixels/index'
 import { terminalLireCss, type StyleTerminal } from 'terminal-utils/feuille-css'
 import { convert } from 'html-to-text'
 
 type Noeud = { name: string, children: unknown[], attribs: Record<string, string>, data?: string, next?: Noeud }
 type Constructeur = {
-  openBlock: (o: { leadingLineBreaks?: number, reservedLineLength?: number }) => void
+  openBlock: (o: { leadingLineBreaks?: number, reservedLineLength?: number, isPre?: boolean }) => void
   closeBlock: (o: { trailingLineBreaks?: number, blockTransform?: (t: string) => string }) => void
   addInline: (s: string, o?: { noWordTransform?: boolean }) => void
   addLiteral: (s: string) => void
@@ -161,6 +162,19 @@ const rien: Formateur = (elem, walk, builder) => {
   builder.closeBlock({ trailingLineBreaks: 0 })
 }
 
+// Une <img> devient son pre-rendu terminal : `node outillage/pixeliser.mjs` parcourt les images
+// du depot et ecrit terminal/pixels/. Sans pre-rendu, on retombe sur l'alt, comme avant.
+// Le rendu ne colore que le trait, jamais le fond : le terminal du visiteur garde son theme.
+const image: Formateur = (elem, walk, builder) => {
+  const src = (elem.attribs.src ?? '').split(/[?#]/)[0] ?? ''
+  const pixel = PIXELS[src.startsWith('/') ? src : `/${src}`]
+  // isPre : html-to-text rend le bloc verbatim, sans plier les lignes ni toucher aux newline.
+  builder.openBlock({ leadingLineBreaks: 1, isPre: true })
+  if (pixel) builder.addInline(pixel.split('\n').map((l: string) => terminalCoupe(l, configuration.largeur)).join('\n'), { noWordTransform: true })
+  else if (elem.attribs.alt) builder.addLiteral(elem.attribs.alt)
+  builder.closeBlock({ trailingLineBreaks: 1 })
+}
+
 const BALISES_BLOCS = ['div', 'section', 'main', 'header', 'footer', 'nav', 'article', 'p', 'h1', 'h2', 'h3', 'h4']
 const BALISES_INLINE = ['span', 'strong', 'b', 'em', 'i', 'code', 'label', 'small', 'sup']
 
@@ -198,12 +212,14 @@ export const terminalVersTexte = (html: string, cssExterne = '', actif = ''): st
     bloc: blocStyle(styleDe, encre),
     inline: inlineStyle(styleDe, encre),
     lien: lien(styleDe, encre),
+    image,
     rien,
   }
   const selecteurs = [
     ...BALISES_BLOCS.map((selector) => ({ selector, format: 'bloc' })),
     ...BALISES_INLINE.map((selector) => ({ selector, format: 'inline' })),
     { selector: 'a', format: 'lien' },
+    { selector: 'img', format: 'image' },
     { selector: 'form', format: 'rien' },
     { selector: 'input', format: 'rien' },
     { selector: 'select', format: 'rien' },

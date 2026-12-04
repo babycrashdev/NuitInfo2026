@@ -11,7 +11,8 @@
     "deploy": "npm run build && wrangler deploy",
     "cf-typegen": "wrangler types",
     "postinstall": "nuxt prepare",
-    "test:terminal": "node terminal/tests/palette.ts"
+    "test:terminal": "node terminal/tests/palette.ts",
+    "pixel": "node outillage/pixeliser.mjs"
   },
   "dependencies": {
     "html-to-text": "^10.0.1",

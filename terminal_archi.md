@@ -92,3 +92,28 @@ La page visitée dans la barre du bas est rendue en **gras + couleur voyante**.
 - Le critère est la saturation, pas la luminosité absolue : l'or sable `#c99b42` du casino (0,67) a la teinte du beige d'encre et ne ressort pas, l'orange vif oui.
 - Les autres pages restent en `--muted` (ou défaut terminal).
 - Voir `terminal/serveur/utils/palette.ts` (`estVoyante`) et `terminal/serveur/utils/vers-terminal.ts` (`barreDePages`, `ORANGE_SECOURS`).
+
+## Images : copies texte prérendues
+
+Une `<img>` ne peut pas être rendue à la requête : décoder une JPEG et la pixeliser coûte des
+dizaines de millisecondes et des centaines de kilo-octets, dans un isolate payé au milliseconde.
+Elle est donc rendue depuis un fichier texte **prérendu à la main, avant le déploiement** :
+
+```
+npm run pixel        # node outillage/pixeliser.mjs
+```
+
+Le script parcourt les images suivies par git, et écrit dans `outillage/pixels/` une copie par
+image (`<chemin>.txt`) + `index.ts`, la table `src de l'image → copie`. Le module ne fait que
+lire cette table (`pixels:` de `nuxt.config.ts`) : rien n'est calculé à la requête.
+
+Rendu, choisi pour un terminal 80 colonnes sans theme connu du visiteur :
+- **1 cellule = 2×2 pixels**, points braille : une ligne de texte vaut deux lignes d'image ;
+- **densité** `⠀ · ▒ █` = luminosité, **8 teintes** ANSI = couleur du trait, ramenées aux
+  couleurs pleines du cube 256 par `terminalSgr256` (la fonction qui colore deja le reste du site) ;
+- **jamais de couleur de fond** : le terminal garde son theme, `?color=never` retire juste les
+  teintes et laisse les densites.
+
+Mesures sur `public/images/casino-exterior.jpg` (768×1376, 748 K) : 80×20, 9,2 K de copie,
+`/defis/casino` passe de 22 a 41 lignes, largeur maximale 80 colonnes, 0 balise HTML.
+

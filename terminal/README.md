@@ -38,6 +38,7 @@ Rien d'autre à écrire : le module enregistre `terminal/serveur/` comme dossier
 | `raccourcis` | `{}` | `{ '/accueil': '/' }` : le terminal sert une page sous un chemin court |
 | `pages` | `[]` | barre de navigation affichée en bas des pages texte ; la page servie y est en gras et à la couleur `--accent` du site, les autres en `--muted` ; `[]` = pas de barre |
 | `exclure` | `['^/api/', '^/_nuxt/', '\\.(json\|css\|js\|png\|jpg\|svg\|ico\|txt)$']` | regex des chemins laissés au site (API JSON, assets) |
+| `pixels` | `'terminal/pixels'` | dossier (relatif à la racine du site) des copies texte des images ; `''` = aucune image rendue |
 
 Paramètres reconnus sur la requête : `?format=txt` (force le texte, utile pour un client qui
 annonce `Accept: text/html`), `?format=html` (force le HTML), `?color=never` (texte sans aucun
@@ -100,6 +101,13 @@ node terminal/tests/palette.ts          # le lecteur CSS trouve-t-il les couleur
 NITRO_PRESET=node-server npm run build  # puis, port 3999 :
 bash terminal/tests/test-terminal.sh    # codes, 80 colonnes, 0 balise, assets/API intacts, cache
 ```
+
+## Images
+
+`<img>` rend la copie texte déclarée dans le dossier `pixels`, sinon son `alt`. Les copies sont
+des fichiers texte prérendus, jamais générés à la requête : un isolate serverless n'a ni la
+place ni le temps de décoder une image. Voir `outillage/pixeliser.mjs` et la section « Images »
+de `terminal_archi.md`.
 
 ## Le site de ce dépôt
 

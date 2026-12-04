@@ -21,6 +21,11 @@ export interface TerminalOptions {
   pages?: string[]
   /** Regex des chemins a laisser au site (JSON des API, assets). */
   exclure?: string[]
+  /**
+   * Dossier des pre-rendus d'images (une copie texte par `<img>`, 80 colonnes max).
+   * Relatif a la racine du site. Vide = pas de pre-rendu, les `<img>` rendent leur alt.
+   */
+  pixels?: string
 }
 
 export default defineNuxtModule<TerminalOptions>({
@@ -39,6 +44,10 @@ export default defineNuxtModule<TerminalOptions>({
     // Les fichiers scannes par Nitro sont virtualises : les imports relatifs entre
     // middleware/ et utils/ ne se resolvent pas, d'ou l'alias.
     nuxt.options.alias['terminal-utils'] = resolve('./serveur/utils')
+    // Les pre-rendus d'images appartiennent au site (ils portent ses chemins) : ils sont hors
+    // du module, l'option `pixels` les designe. L'import est fait par vers-terminal.ts.
+    const pixels = options.pixels ?? 'terminal/pixels'
+    nuxt.options.alias['terminal-pixels'] = createResolver(nuxt.options.rootDir).resolve(pixels)
     addServerScanDir(resolve('./serveur'))
   },
 })
