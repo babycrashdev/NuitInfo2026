@@ -35,6 +35,7 @@ const articles = [
     title: 'Scandale « Laser-Live » : un humain enfermé dans un jeu contrôlé via internet',
     subtitle: 'Ce que les joueurs prenaient pour un avatar numérique était en réalité un véritable prisonnier guidé à distance.',
     imageTag: 'FLUX EN DIRECT · CARNET #03',
+    imageSrc: '/images/LaserGame.png',
     imageCaption: 'FIG. 3 — Terminal web permettant de piloter le sujet en temps réel dans l’arène.',
     body: 'C’est l’un des feuillets les plus glaçants de sa mallette. Un studio clandestin aurait lancé un prototype de jeu en ligne accessible depuis un simple navigateur. Les internautes pensaient diriger un personnage virtuel dans un parcours laser ; ils contrôlaient en réalité les mouvements d’un véritable individu retenu captif dans un décor réel, contraint d’obéir aux clics de milliers d’inconnus.'
   },
@@ -130,6 +131,7 @@ const openArticle = (art: (typeof articles)[number]) => {
 
             <!-- Iframe interactive ou Placeholder Illustration -->
             <figure v-if="art.iframeSrc" class="photo-box iframe-box" @click.stop>
+              <img v-if="art.imageSrc" :src="art.imageSrc" :alt="art.imageCaption" class="article-img" loading="lazy">
               <div class="iframe-wrapper">
                 <iframe
                   :src="art.iframeSrc"
