@@ -38,6 +38,7 @@ export interface Casino3DWorld {
   rightDoorPivot: THREE.Group
   vitrineTickets: VitrineTicket3D[]
   animatedPeople: THREE.Group[]
+  flickerLights: THREE.PointLight[]
   bjCardsGroup: THREE.Group
   pokerCardsGroup: THREE.Group
   pokerPotGroup: THREE.Group
@@ -687,9 +688,9 @@ export function buildCasino3DWorld(
     roughness: 0.18,
   })
 
-  // ==================== ÉCLAIRAGE CHALEUREUX & COHÉRENT ====================
-  scene.add(new THREEMod.AmbientLight('#ffe5c4', 0.42))
-  scene.add(new THREEMod.HemisphereLight('#ffe9c2', '#261215', 0.48))
+  // ==================== ÉCLAIRAGE LATE-NIGHT CONTRASTÉ (KEEP GAMBLING VIBE) ====================
+  scene.add(new THREEMod.AmbientLight('#f2d8b4', 0.28))
+  scene.add(new THREEMod.HemisphereLight('#f5dfb8', '#14090c', 0.34))
 
   // Poussières dorées subtiles en suspension dans le casino pour plus de réalisme
   const dustPos: number[] = []
@@ -703,36 +704,37 @@ export function buildCasino3DWorld(
     new THREEMod.PointsMaterial({ color: '#ffd98a', size: 0.045, transparent: true, opacity: 0.42 }),
   ))
 
-  // Extérieur
-  const canopyLight = new THREEMod.PointLight('#ffd284', 32, 24, 1.35)
+  // Extérieur (halogène / sodium nuit tardive)
+  const canopyLight = new THREEMod.PointLight('#ffbf60', 36, 24, 1.45)
   canopyLight.position.set(0, 4.9, 15.0)
   scene.add(canopyLight)
 
-  // Hall Central
-  const hallLight = new THREEMod.PointLight('#ffd48a', 38, 26, 1.3)
+  // Hall Central (lumières dramatiques chaudes)
+  const hallLight = new THREEMod.PointLight('#ffc870', 40, 26, 1.4)
   hallLight.position.set(0, 5.2, 1.2)
   hallLight.castShadow = true
   scene.add(hallLight)
 
-  // Pièce Gauche — Kiosque Tabac-Presse Jeux (lumière chaude de boutique boisée)
-  const tabacMainLight = new THREEMod.PointLight('#ffdfaa', 36, 22, 1.28)
-  tabacMainLight.position.set(-14.8, 4.9, 0)
-  const tabacCounterLight = new THREEMod.PointLight('#fff1cf', 24, 14, 1.35)
+  // Pièce Gauche — Kiosque Tabac-Presse Jeux (tube néon fluorescent légèrement vert-chaud qui grésille)
+  const tabacMainLight = new THREEMod.PointLight('#eef8d4', 34, 20, 1.4)
+  tabacMainLight.position.set(-14.8, 5.2, 0)
+  const tabacCounterLight = new THREEMod.PointLight('#fff0c2', 26, 14, 1.4)
   tabacCounterLight.position.set(-17.8, 3.1, 0)
   scene.add(tabacMainLight, tabacCounterLight)
 
-  // Pièce Droite — Grand Salon de Jeux Réaliste (ambiance chaude + pools lumineux par table)
-  const vipAmbientCenter = new THREEMod.PointLight('#ffd185', 28, 26, 1.35)
+  // Pièce Droite — Grand Salon de Jeux (contraste fort + pools de lumière sur chaque table + néon 777)
+  const vipAmbientCenter = new THREEMod.PointLight('#ffbd68', 24, 24, 1.45)
   vipAmbientCenter.position.set(17.5, 5.4, 0)
-  const bjSpot = new THREEMod.PointLight('#ffe4a8', 24, 12, 1.4)
+  const bjSpot = new THREEMod.PointLight('#ffe099', 28, 12, 1.45)
   bjSpot.position.set(15.6, 3.4, -6.4)
-  const rlSpot = new THREEMod.PointLight('#ffe09e', 26, 13, 1.4)
+  const rlSpot = new THREEMod.PointLight('#ffda85', 30, 13, 1.45)
   rlSpot.position.set(15.6, 3.4, -0.4)
-  const pkSpot = new THREEMod.PointLight('#ffe4a8', 24, 12, 1.4)
+  const pkSpot = new THREEMod.PointLight('#d8f8e1', 26, 12, 1.45)
   pkSpot.position.set(15.6, 3.4, 5.8)
-  const slotWarmLight = new THREEMod.PointLight('#ffcf78', 26, 14, 1.35)
+  const slotWarmLight = new THREEMod.PointLight('#ff9a42', 32, 14, 1.4)
   slotWarmLight.position.set(22.4, 3.6, 0)
   scene.add(vipAmbientCenter, bjSpot, rlSpot, pkSpot, slotWarmLight)
+  const flickerLights: THREE.PointLight[] = [tabacMainLight, slotWarmLight]
 
   // ==================== EXTÉRIEUR (z = 12..25) ====================
   const starPos: number[] = []
@@ -1904,6 +1906,7 @@ export function buildCasino3DWorld(
     rightDoorPivot,
     vitrineTickets,
     animatedPeople,
+    flickerLights,
     bjCardsGroup,
     pokerCardsGroup,
     pokerPotGroup,

@@ -46,7 +46,7 @@ type NearbyPrompt =
   | { kind: 'slots'; label: string }
 
 const containerRef = ref<HTMLDivElement | null>(null)
-const hasEntered = ref(false)
+const hasEntered = ref(true)
 const isLocked = ref(false)
 const isDraggingLook = ref(false)
 const focusMode = ref<FocusMode>('explore')
@@ -757,8 +757,8 @@ async function initScene() {
   const THREEMod = await import('three')
 
   const scene = new THREEMod.Scene()
-  scene.background = new THREEMod.Color('#18111a')
-  scene.fog = new THREEMod.FogExp2('#1b0f14', 0.015)
+  scene.background = new THREEMod.Color('#0c080d')
+  scene.fog = new THREEMod.FogExp2('#0e090c', 0.028)
 
   const camera = new THREEMod.PerspectiveCamera(
     cameraFov.value,
@@ -775,13 +775,14 @@ async function initScene() {
   camera.rotation.order = 'YXZ'
   scene.add(camera)
 
-  const renderer = new THREEMod.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  // Rendu rétro lo-fi PS1 / Keep Gambling (résolution interne basse + sans antialiasing + pixelated CSS)
+  const renderer = new THREEMod.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(0.5)
   renderer.setSize(container.clientWidth, container.clientHeight)
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREEMod.PCFSoftShadowMap
+  renderer.shadowMap.type = THREEMod.BasicShadowMap
   renderer.toneMapping = THREEMod.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.18
+  renderer.toneMappingExposure = 1.24
   container.appendChild(renderer.domElement)
 
   const world: Casino3DWorld = buildCasino3DWorld(THREEMod, scene, () => doorsOpen.value)
@@ -1186,8 +1187,7 @@ async function initScene() {
       if (focusMode.value === 'scratching') closeScratchToVitrine()
       else if (focusMode.value !== 'explore') standUpToExplore()
       else {
-        hasEntered.value = false
-        keys.clear()
+        exitLockFn?.()
       }
       return
     }
@@ -1605,6 +1605,19 @@ async function initScene() {
       }
     }
 
+    // Grésillement subtil des néons & tubes fluorescents (ambiance Keep Gambling late-night)
+    for (let i = 0; i < world.flickerLights.length; i++) {
+      const fl = world.flickerLights[i]!
+      const base = i === 0 ? 34 : 32
+      const buzz = Math.sin(tSec * 37 + i * 5) * 1.1 + (Math.sin(tSec * 7.3 + i * 2.7) > 0.94 ? -9 : 0)
+      fl.intensity = Math.max(12, base + buzz)
+    }
+
+    // Secousse adrénaline légère lors d'un gros gain
+    if (winFlashIntensity > 0.15) {
+      camera.rotation.z += (Math.random() - 0.5) * winFlashIntensity * 0.016
+    }
+
     // Pose main 3D
     if (focusMode.value === 'scratching') hand3D.setPose('scratch')
     else if (forcedPose) hand3D.setPose(forcedPose)
@@ -1675,6 +1688,8 @@ onUnmounted(() => {
 <template>
   <main class="fp-casino" :class="{ 'cursor-grab': isHoveringLever, 'cursor-grabbing': isDraggingLeverUi }">
     <div ref="containerRef" class="webgl-mount" />
+    <!-- Filtre post-traitement Keep Gambling : scanlines CRT, grain analogique & vignette dense -->
+    <div class="retro-fx-overlay" aria-hidden="true" />
     <div
       v-if="hasEntered && focusMode === 'explore' && !showQuickNav"
       class="crosshair"
@@ -2038,39 +2053,6 @@ onUnmounted(() => {
       @update:show-minimap="showMinimap = $event"
       @update:show-quest-tracker="showQuestTracker = $event"
     />
-
-    <!-- Écran d'entrée / pause Cinématique -->
-    <div v-if="!hasEntered" class="lock-overlay" @click="enterFirstPerson">
-      <div class="lock-card" @click.stop>
-        <span class="lock-badge">GRAND CASINO 3D · EXPÉRIENCE FPS</span>
-        <h1>Le Grand Casino</h1>
-        <p>
-          Explore le <strong>Hall d'Accueil</strong>, le <strong>Kiosque Tabac-Jeux</strong> (sans clopes) chez le tabagiste et le <strong>Grand Salon de Jeux</strong> réaliste !
-        </p>
-
-        <div class="lock-summary">
-          <div><span>Solde</span><strong>{{ formattedCoins }} C</strong></div>
-          <div><span>Rang</span><strong>{{ playerRank.label }}</strong></div>
-          <div><span>Défis</span><strong>{{ casinoQuests.filter(q => q.claimed).length }}/{{ casinoQuests.length }}</strong></div>
-        </div>
-
-        <div class="lock-keys">
-          <span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> Bouger</span>
-          <span><kbd>E</kbd> Interagir</span>
-          <span><kbd>Tab</kbd> Accès rapide</span>
-          <span><kbd>M</kbd> Défis &amp; Réglages</span>
-        </div>
-
-        <div class="lock-actions">
-          <button type="button" class="enter-btn" @click="enterFirstPerson">
-            Entrer dans le Casino 3D
-          </button>
-          <button type="button" class="enter-sub-btn" @click="hasEntered = true; showQuickNav = true">
-            🧭 Choisir un jeu directement
-          </button>
-        </div>
-      </div>
-    </div>
   </main>
 </template>
 
@@ -2182,6 +2164,29 @@ onUnmounted(() => {
   inset: 0;
   width: 100%;
   height: 100%;
+  filter: contrast(1.16) saturate(1.18) sepia(0.08);
+}
+
+.webgl-mount :deep(canvas) {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.retro-fx-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.14) 0px,
+      rgba(0, 0, 0, 0.14) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(circle at 50% 48%, transparent 50%, rgba(4, 2, 5, 0.68) 100%);
+  mix-blend-mode: multiply;
 }
 
 .crosshair {
