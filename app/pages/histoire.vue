@@ -16,35 +16,37 @@ const sentences: StoryBeat[] = [
   {
     text: "Ce que vous découvrez dehors dépasse l'imaginable : des milliardaires qui parient des vies humaines, un air devenu payant, des foules lobotomisées.",
     effect: 'dome',
-    cueTime: 9.002
+    cueTime: 9.074
   },
   {
     text: "Vous voyez des choses si inhumaines qu'elles vous brisent l'esprit.",
     effect: 'madness',
-    cueTime: 18.602
+    cueTime: 18.77
   },
   {
     text: "Votre raison cède. Vous perdez pied, submergé par la terreur de ce monde.",
     effect: 'drone',
-    cueTime: 23.378
+    cueTime: 23.57
   },
   {
     text: "Soudain, le saut temporel s'effondre et vous arrache à 2048.",
     effect: 'rift',
-    cueTime: 30.31
+    cueTime: 30.646
   },
   {
     text: "De retour en 2026, le souffle court et vos notes en main, vous courez prévenir tout le monde avant qu'il ne soit trop tard...",
     effect: 'rush',
-    cueTime: 35.732
+    cueTime: 36.164
   }
 ]
 
-const sceneBlinks = [17.97, 22.75, 29.73, 35.13]
-const riftFlashTime = 35.23
+const sceneBlinks = [18.14, 22.94, 30.066, 35.564]
+const sceneCutTimes = [18.32, 23.12, 30.246, 35.714]
+const riftFlashTime = 35.664
 
 const videoRef = ref<HTMLVideoElement | null>(null)
 const visibleCount = ref(0)
+const sceneIndex = ref(0)
 const isFadingOut = ref(false)
 const isMuted = ref(false)
 const fallbackStarted = ref(false)
@@ -53,16 +55,19 @@ const hasWoken = ref(false)
 const isBlinking = ref(false)
 const isRiftFlash = ref(false)
 
-const currentEffect = computed(() => {
-  if (visibleCount.value <= 0) return 'awaken'
-  return sentences[visibleCount.value - 1]?.effect ?? 'awaken'
+const currentBeat = computed(() => {
+  if (visibleCount.value <= 0) return null
+  return sentences[visibleCount.value - 1] ?? null
 })
+
+const currentEffect = computed(() => currentBeat.value?.effect ?? 'awaken')
 
 const isTunnelVision = computed(() => {
   return currentEffect.value === 'madness' || currentEffect.value === 'drone'
 })
 
 const triggeredBlinks = new Set<number>()
+const triggeredCuts = new Set<number>()
 let wakeBlinkTriggered = false
 let riftFlashTriggered = false
 let timers: ReturnType<typeof setTimeout>[] = []
@@ -166,6 +171,14 @@ const handleTimeUpdate = () => {
     }
   }
 
+  for (let i = 0; i < sceneCutTimes.length; i++) {
+    const cutAt = sceneCutTimes[i]
+    if (cutAt !== undefined && !triggeredCuts.has(i) && currentTime >= cutAt) {
+      triggeredCuts.add(i)
+      sceneIndex.value = i + 1
+    }
+  }
+
   if (!riftFlashTriggered && currentTime >= riftFlashTime) {
     riftFlashTriggered = true
     triggerRiftFlash()
@@ -198,6 +211,13 @@ const startFallbackTimers = () => {
     timers.push(t)
   })
 
+  sceneCutTimes.forEach((cutAt, idx) => {
+    const t = setTimeout(() => {
+      sceneIndex.value = idx + 1
+    }, Math.round(cutAt * 1000))
+    timers.push(t)
+  })
+
   const flashTimer = setTimeout(() => {
     triggerRiftFlash()
   }, Math.round(riftFlashTime * 1000))
@@ -214,7 +234,7 @@ const startFallbackTimers = () => {
 
   const endTimer = setTimeout(() => {
     goToJournal()
-  }, 44800)
+  }, 45440)
   timers.push(endTimer)
 }
 
@@ -285,16 +305,19 @@ onUnmounted(() => {
     }"
     @click="goToJournal"
   >
-    <video
-      ref="videoRef"
-      src="/videos/histoire-intro.mp4"
-      playsinline
-      preload="auto"
-      class="story-video"
-      @timeupdate="handleTimeUpdate"
-      @ended="goToJournal"
-      @error="startFallbackTimers"
-    />
+    <div class="video-stage">
+      <video
+        ref="videoRef"
+        src="/videos/histoire-intro.mp4"
+        playsinline
+        preload="auto"
+        class="story-video"
+        :class="sceneIndex % 2 === 0 ? 'drift-even' : 'drift-odd'"
+        @timeupdate="handleTimeUpdate"
+        @ended="goToJournal"
+        @error="startFallbackTimers"
+      />
+    </div>
 
     <div class="peripheral-blur" aria-hidden="true"></div>
     <div class="story-scrim" aria-hidden="true"></div>
@@ -304,6 +327,9 @@ onUnmounted(() => {
       <div class="eyelid eyelid-top"></div>
       <div class="eyelid eyelid-bottom"></div>
     </div>
+
+    <div class="letterbox letterbox-top" aria-hidden="true"></div>
+    <div class="letterbox letterbox-bottom" aria-hidden="true"></div>
 
     <button
       type="button"
@@ -315,8 +341,8 @@ onUnmounted(() => {
       <svg
         v-if="!isMuted"
         xmlns="http://www.w3.org/2000/svg"
-        width="16"
-        height="16"
+        width="15"
+        height="15"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -332,8 +358,8 @@ onUnmounted(() => {
       <svg
         v-else
         xmlns="http://www.w3.org/2000/svg"
-        width="16"
-        height="16"
+        width="15"
+        height="15"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -349,21 +375,16 @@ onUnmounted(() => {
       <span>{{ isMuted ? 'Activer le son' : 'Son' }}</span>
     </button>
 
-    <div class="story-container">
-      <p
-        v-for="(line, index) in sentences"
-        :key="index"
-        class="story-line"
-        :class="[
-          `effect-${line.effect}`,
-          {
-            'is-visible': index < visibleCount,
-            'is-current': index === visibleCount - 1
-          }
-        ]"
-      >
-        {{ line.text }}
-      </p>
+    <div class="subtitle-stage">
+      <Transition name="subtitle-fade" mode="out-in">
+        <p
+          v-if="currentBeat"
+          :key="visibleCount"
+          class="subtitle-line"
+        >
+          {{ currentBeat.text }}
+        </p>
+      </Transition>
     </div>
 
     <span class="skip-hint" aria-hidden="true">Cliquer pour passer →</span>
@@ -391,10 +412,6 @@ body {
   overflow: hidden;
   background-color: #000000;
   color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
   font-family: 'Inter', sans-serif;
   cursor: pointer;
   transition: opacity 0.95s ease;
@@ -404,22 +421,44 @@ body {
   opacity: 0;
 }
 
-.story-video {
+.video-stage {
   position: absolute;
   inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  filter: blur(0px) brightness(1);
+  transition: filter 1.8s ease;
+}
+
+.story-screen.is-waking .video-stage {
+  filter: blur(18px) brightness(0.36);
+}
+
+.story-video {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  z-index: 0;
-  pointer-events: none;
-  filter: blur(0px) brightness(1);
-  transform: scale(1);
-  transition: filter 1.8s ease, transform 2.2s cubic-bezier(0.22, 1, 0.36, 1);
+  display: block;
+  will-change: transform;
 }
 
-.story-screen.is-waking .story-video {
-  filter: blur(18px) brightness(0.38);
-  transform: scale(1.06);
+.story-video.drift-even {
+  animation: driftEven 18s linear forwards;
+}
+
+.story-video.drift-odd {
+  animation: driftOdd 18s linear forwards;
+}
+
+@keyframes driftEven {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
+}
+
+@keyframes driftOdd {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
 }
 
 .peripheral-blur {
@@ -458,8 +497,8 @@ body {
   pointer-events: none;
   background: radial-gradient(
     ellipse 74% 68% at 50% 50%,
-    rgba(0, 0, 0, 0.28) 0%,
-    rgba(0, 0, 0, 0.62) 56%,
+    rgba(0, 0, 0, 0.22) 0%,
+    rgba(0, 0, 0, 0.58) 58%,
     rgba(0, 0, 0, 0.94) 88%,
     #000000 100%
   );
@@ -478,8 +517,8 @@ body {
   opacity: 0;
   background: radial-gradient(
     circle at 50% 50%,
-    rgba(220, 240, 255, 0.85) 0%,
-    rgba(130, 195, 255, 0.45) 45%,
+    rgba(225, 240, 255, 0.85) 0%,
+    rgba(160, 200, 240, 0.4) 45%,
     rgba(0, 0, 0, 0) 80%
   );
   transition: opacity 0.14s ease-out;
@@ -552,22 +591,39 @@ body {
   transform: translateY(0);
 }
 
+.letterbox {
+  position: fixed;
+  left: 0;
+  right: 0;
+  height: clamp(36px, 8vh, 84px);
+  background-color: #000000;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.letterbox-top {
+  top: 0;
+}
+
+.letterbox-bottom {
+  bottom: 0;
+}
+
 .sound-toggle {
   position: fixed;
-  top: 1.4rem;
+  top: clamp(8px, 2vh, 22px);
   right: 1.5rem;
-  z-index: 6;
+  z-index: 7;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.48rem 0.85rem;
+  padding: 0.38rem 0.78rem;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(8px);
+  background: rgba(15, 15, 15, 0.72);
   color: rgba(255, 255, 255, 0.78);
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 400;
   letter-spacing: 0.02em;
   cursor: pointer;
@@ -577,11 +633,11 @@ body {
 .sound-toggle:hover {
   border-color: rgba(255, 255, 255, 0.36);
   color: #ffffff;
-  background: rgba(0, 0, 0, 0.65);
+  background: rgba(30, 30, 30, 0.9);
 }
 
 .sound-toggle.is-muted {
-  border-color: rgba(255, 255, 255, 0.35);
+  border-color: rgba(255, 255, 255, 0.38);
   color: #ffffff;
   animation: soundPulse 2.4s ease-in-out infinite;
 }
@@ -593,107 +649,52 @@ body {
 
 .skip-hint {
   position: fixed;
-  bottom: 1.4rem;
+  bottom: clamp(10px, 2.2vh, 24px);
   right: 1.6rem;
-  z-index: 6;
-  font-size: 0.75rem;
+  z-index: 7;
+  font-size: 0.74rem;
   font-weight: 400;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.38);
+  color: rgba(255, 255, 255, 0.42);
   pointer-events: none;
 }
 
-.story-container {
-  position: relative;
+.subtitle-stage {
+  position: fixed;
+  left: 50%;
+  bottom: clamp(54px, 11vh, 110px);
+  transform: translateX(-50%);
   z-index: 5;
-  width: 100%;
-  max-width: 640px;
-  display: flex;
-  flex-direction: column;
-  gap: 1.45rem;
+  width: min(90vw, 760px);
+  text-align: center;
+  pointer-events: none;
+  padding: 0 1rem;
 }
 
-.story-line {
+.subtitle-line {
   margin: 0;
-  font-size: clamp(1.05rem, 2.1vw, 1.28rem);
-  font-weight: 300;
-  line-height: 1.65;
-  text-align: justify;
-  text-align-last: left;
-  color: rgba(255, 255, 255, 0.48);
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+  font-size: clamp(1.02rem, 1.9vw, 1.24rem);
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0.012em;
+  color: #f3f1ec;
+  text-shadow:
+    0 2px 12px rgba(0, 0, 0, 0.95),
+    0 0 28px rgba(0, 0, 0, 0.85);
+}
+
+.subtitle-fade-enter-active,
+.subtitle-fade-leave-active {
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.subtitle-fade-enter-from {
   opacity: 0;
-  transition:
-    opacity 1s ease,
-    color 0.8s ease,
-    filter 0.8s ease,
-    letter-spacing 0.8s ease;
+  transform: translateY(6px);
 }
 
-.story-line.is-visible {
-  opacity: 1;
-}
-
-.story-line.is-current {
-  color: #ffffff;
-}
-
-/* 1. Réveil : mise au point progressive (flou -> net) */
-.effect-awaken {
-  filter: blur(8px);
-  transform: scale(0.98);
-}
-.effect-awaken.is-visible {
-  filter: blur(0);
-  transform: scale(1);
-  transition: opacity 1.3s ease, filter 1.4s ease, transform 1.4s ease, color 0.8s ease;
-}
-
-/* 2. Découverte : élévation lente et oppressante */
-.effect-dome {
-  transform: translateY(18px);
-}
-.effect-dome.is-visible {
-  transform: translateY(0);
-  transition: opacity 1.1s ease, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.8s ease;
-}
-
-/* 3. L'esprit qui se brise : tremblement et dédoublement */
-.effect-madness.is-current {
-  animation: mindFracture 0.32s infinite alternate;
-  text-shadow: 2px 0 rgba(255, 255, 255, 0.28), -2px 0 rgba(255, 255, 255, 0.16);
-}
-
-@keyframes mindFracture {
-  0% { transform: translate(0, 0) skewX(0deg); }
-  25% { transform: translate(-1.8px, 0.6px) skewX(-1.4deg); }
-  50% { transform: translate(1.8px, -0.6px) skewX(1.2deg); }
-  75% { transform: translate(-1.2px, -0.5px) skewX(-0.6deg); }
-  100% { transform: translate(1.2px, 0.5px) skewX(0.9deg); }
-}
-
-/* 4. Perte de raison : espacement figé et froid */
-.effect-drone.is-current {
-  letter-spacing: 0.03em;
-}
-
-/* 5. Déchirure temporelle : étirement horizontal puis compression */
-.effect-rift {
-  letter-spacing: 0.25em;
-  filter: blur(4px);
-}
-.effect-rift.is-visible {
-  letter-spacing: 0;
-  filter: blur(0);
-  transition: opacity 0.7s ease, letter-spacing 0.9s cubic-bezier(0.16, 1, 0.3, 1), filter 0.8s ease, color 0.8s ease;
-}
-
-/* 6. Fuite en 2026 : arrivée urgente vers l'avant */
-.effect-rush {
-  transform: translateX(-22px) skewX(-6deg);
-}
-.effect-rush.is-visible {
-  transform: translateX(0) skewX(0deg);
-  transition: opacity 0.85s ease, transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), color 0.8s ease;
+.subtitle-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
 }
 </style>
