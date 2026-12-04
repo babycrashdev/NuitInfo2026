@@ -50,7 +50,7 @@ function handlePhase3Complete(): void {
   <div class="defi-fullscreen">
     <section class="stage-fullscreen">
       <!-- Copie texte de l'arène : rendue par le terminal, masquée à l'écran -->
-      <img class="arene-textuelle" src="/images/Capgem_arena.jpg" alt="Arène Capgemini : trois phases de casse-briques">
+      <img class="arene-textuelle" src="/images/CasseBrique.jpg" alt="Arène Capgemini : trois phases de casse-briques">
       <ClientOnly>
         <Phase1Breakout
           v-if="activeAct === 'phase1'"
