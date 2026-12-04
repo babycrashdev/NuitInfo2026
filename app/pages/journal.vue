@@ -77,19 +77,6 @@ const openArticle = (art: (typeof articles)[number]) => {
           Retrouvé hagard hier à l'aube avec une mallette de plans impossibles, un inconnu affirme débarquer de 2046. Génie visionnaire ou mythomane en plein délire ? Enquête sur ses troublantes révélations.
         </p>
 
-        <!-- Placeholder Photo de Une -->
-        <figure class="photo-box">
-          <div class="photo-placeholder">
-            <span class="photo-stamp">PHOTO D'ARCHIVE · COMMISSARIAT</span>
-            <p>
-              [ Emplacement photo : portrait de l'inconnu en combinaison argentée déchirée, serrant ses carnets contre lui ]
-            </p>
-          </div>
-          <figcaption>
-            L'individu refuse de donner son nom mais soutient que nos dirigeants lui « doivent déjà des droits d'auteur ».
-          </figcaption>
-        </figure>
-
         <div class="intro-columns">
           <p>
             <strong>I</strong>l était 4 h 12 du matin lorsqu'une patrouille l'a découvert assis sur les marches de l'Hôtel de Ville, grelottant et murmurant des taux de rendement atmosphérique. À ses pieds : une valise remplie de schémas techniques d'une précision déconcertante.
