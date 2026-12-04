@@ -14,6 +14,7 @@ import {
 } from '~/utils/casinoCards'
 import { createFirstPersonHand } from '~/utils/casino3d/hand3d'
 import { classifyPlayerStyle, decidePokerAIAction } from '~/utils/casino3d/pokerAI'
+import { rollSpecialLotDrop, SPECIAL_LOT } from '~/utils/casino3d/specialLots'
 import {
   EUROPEAN_WHEEL_ORDER,
   getPlayingCardTexture,
@@ -60,6 +61,8 @@ const showWelcomeDialog = ref(false)
 const nearbyPrompt = ref<NearbyPrompt | null>(null)
 const statusToast = ref<string | null>(null)
 const winBanner = ref<{ title: string; amount: number; big: boolean } | null>(null)
+const hasSpecialLot = ref(false)
+const showSpecialLotModal = ref(false)
 
 // --- HUD Gaming (Zone, Minimap live, Rang, Série, Son, Accès Rapide, Dashboard, Quêtes & Réglages) ---
 const playerHud = ref({ x: 0, z: 19.5, yaw: 0 })
@@ -125,6 +128,22 @@ function recordGameResult(won: boolean, label: string, netOrPayout: number, ques
     if (netOrPayout > casinoStats.value.biggestWin) casinoStats.value.biggestWin = netOrPayout
     if (questId) advanceQuest(questId, 1)
     pushActivityLog(label, netOrPayout)
+
+    // Chance de décrocher le Lot Spécial unique sur les 4 jeux du Grand Salon !
+    const isSalonGame = questId === 'bj_win' || questId === 'rl_win' || questId === 'pk_win' || questId === 'slot_win'
+    if (isSalonGame && !hasSpecialLot.value) {
+      const drop = rollSpecialLotDrop(hasSpecialLot.value, netOrPayout)
+      if (drop) {
+        hasSpecialLot.value = true
+        updateCoins(drop.bonusCoins)
+        pushActivityLog(`🏆 ${drop.name}`, drop.bonusCoins)
+        setTimeout(() => {
+          playWinFanfare(drop.bonusCoins)
+          spawnWinBurst3D?.(drop.bonusCoins)
+          showSpecialLotModal.value = true
+        }, 700)
+      }
+    }
   }
   else {
     winStreak.value = 0
@@ -2179,6 +2198,7 @@ onUnmounted(() => {
       <span class="coin-dot">C</span>
       <span class="coin-val">{{ formattedCoins }} COINS</span>
 
+      <span v-if="hasSpecialLot" class="special-lot-hud-badge" title="Lot Spécial du Musée obtenu !">🏆 LOT SPÉCIAL</span>
       <span v-if="winStreak >= 2" class="streak-badge">🔥 ×{{ winStreak }}</span>
 
       <Transition name="delta-pop">
@@ -2188,12 +2208,31 @@ onUnmounted(() => {
       </Transition>
     </div>
 
+    <!-- Modal WOW de déblocage du Lot Spécial unique -->
+    <Transition name="win-wow">
+      <div v-if="showSpecialLotModal" class="special-lot-modal-bg" role="dialog" aria-modal="true" @click.self="showSpecialLotModal = false">
+        <div class="special-lot-modal-card">
+          <span class="slm-badge">✨ {{ SPECIAL_LOT.rarityLabel }} ✨</span>
+          <div class="slm-icon">{{ SPECIAL_LOT.icon }}</div>
+          <h2>{{ SPECIAL_LOT.name }}</h2>
+          <p>{{ SPECIAL_LOT.description }}</p>
+          <div class="slm-bonus">BONUS +{{ SPECIAL_LOT.bonusCoins }} COINS</div>
+          <button type="button" class="enter-btn" @click="showSpecialLotModal = false">
+            Récupérer mon Lot Spécial
+          </button>
+        </div>
+      </div>
+    </Transition>
+
     <!-- Dashboard Complet : Missions, Stats, Journal, Réglages & Accessibilité -->
     <Casino3DDashboard
       :open="showDashboard"
       :coins="coins"
       :rank-label="playerRank.label"
       :rank-pct="playerRank.pct"
+      :has-special-lot="hasSpecialLot"
+      :special-lot-name="SPECIAL_LOT.name"
+      :special-lot-desc="SPECIAL_LOT.description"
       :quests="casinoQuests"
       :stats="casinoStats"
       :logs="activityLogs"
@@ -3188,6 +3227,88 @@ onUnmounted(() => {
   font-size: 0.72rem;
   font-weight: 900;
   box-shadow: 0 0 12px rgba(234, 88, 12, 0.55);
+}
+
+.special-lot-hud-badge {
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ca8a04, #f59e0b);
+  border: 1px solid #fef08a;
+  color: #241304;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 14px rgba(250, 204, 80, 0.55);
+}
+
+.special-lot-modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(8, 3, 6, 0.76);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.special-lot-modal-card {
+  width: min(440px, 100%);
+  padding: 2rem 1.75rem;
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(64, 18, 26, 0.98) 0%, rgba(22, 8, 12, 0.99) 100%);
+  border: 2px solid #fde047;
+  box-shadow:
+    0 0 55px rgba(250, 204, 80, 0.55),
+    0 24px 64px rgba(0, 0, 0, 0.85);
+  text-align: center;
+  color: #fff6e0;
+}
+
+.slm-badge {
+  display: inline-block;
+  padding: 0.24rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(250, 204, 80, 0.2);
+  border: 1px solid #fde047;
+  color: #fde68a;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.slm-icon {
+  font-size: 4.2rem;
+  margin: 0.7rem 0 0.35rem;
+  filter: drop-shadow(0 0 22px rgba(250, 204, 80, 0.75));
+}
+
+.special-lot-modal-card h2 {
+  margin: 0 0 0.5rem;
+  font-family: 'Georgia', serif;
+  font-size: 1.55rem;
+  color: #fef08a;
+}
+
+.special-lot-modal-card p {
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: rgba(255, 244, 220, 0.86);
+}
+
+.slm-bonus {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  padding: 0.38rem 1rem;
+  border-radius: 12px;
+  background: rgba(22, 101, 52, 0.65);
+  border: 1px solid #4ade80;
+  color: #dcfce7;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
 }
 
 .coin-dot {
