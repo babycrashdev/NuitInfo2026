@@ -1,5 +1,5 @@
 import { terminalLargeur, terminalCoupe, terminalPadded, terminalSansAnsi } from 'terminal-utils/text'
-import { terminalReinit, terminalSgr } from 'terminal-utils/palette'
+import { terminalReinit, terminalSgr, terminalLueur } from 'terminal-utils/palette'
 import { terminalLireCss, type StyleTerminal } from 'terminal-utils/feuille-css'
 import { convert } from 'html-to-text'
 
@@ -46,8 +46,26 @@ const aEspaceApres = (elem: Noeud): boolean => {
 const transformer = (texte: string, surTexte: (s: string) => string): string =>
   texte.replace(/\x1b\[[0-9;]*m|[^\x1b]+/g, (partie) => (partie.charCodeAt(0) === 27 ? partie : surTexte(partie)))
 
-const teinteDe = (s: StyleTerminal): string =>
-  terminalSgr(s.color ?? '') +
+// L'encre du terminal : le terminal n'a pas de fond. Un site qui declare une page « papier »
+// (journal : fond beige, encre #181715) a une encre sombre, invisible sur un terminal sombre :
+// la couleur de texte declaree la plus claire de la feuille la remplace.
+const encreDe = (parCle: Map<string, StyleTerminal>): string => {
+  const declarees = [
+    ...configuration.racine.map((c) => parCle.get(c.replace(/^\./, ''))?.color),
+    parCle.get('body')?.color,
+  ].filter(Boolean) as string[]
+  const claire = [...declarees].sort((a, b) => (terminalLueur(b)?.luminosite ?? 0) - (terminalLueur(a)?.luminosite ?? 0))[0] ?? ''
+  return (terminalLueur(claire)?.luminosite ?? 0) >= 0.45 ? terminalSgr(claire) : ''
+}
+
+// Un texte gris sombre disparait sur un fond de terminal : il prend l'encre claire du site.
+const couleurDe = (valeur: string, encre: string): string => {
+  const lueur = terminalLueur(valeur)
+  return lueur?.neutre && lueur.luminosite < 0.4 ? encre : terminalSgr(valeur)
+}
+
+const teinteDe = (s: StyleTerminal, encre: string): string =>
+  couleurDe(s.color ?? '', encre) +
   (/^(bold|bolder|[6-9]00)$/.test(s['font-weight'] ?? '') ? GRAS : '') +
   (s['font-style'] === 'italic' ? ITALIQUE : '') +
   ((s['text-decoration'] ?? '').includes('underline') ? SOULIGNE : '') +
@@ -57,8 +75,10 @@ const traitDe = (s: StyleTerminal): string => terminalSgr(s.border ?? '') || ter
 
 // Bordures CSS -> box-drawing. Le premier ligne du bloc fait titre du cadre, les regles
 // border-top / border-bottom deviennent des filets pleine largeur.
-const habillage = (texte: string, s: StyleTerminal): string => {
-  const filet = (c: string) => traitDe(s) + c + terminalReinit
+const habillage = (texte: string, s: StyleTerminal, encre: string): string => {
+  // Le trait referme son code et rend l'encre : sans ce rendu, la couleur du trait resterait
+  // collee a tout le texte du cadre (un cadre #222226 rendrait ses titres en gris sombre).
+  const filet = (c: string) => traitDe(s) + c + terminalReinit + encre
   const haut = s['border-top'] ? [filet('─'.repeat(configuration.largeur))] : []
   const bas = s['border-bottom'] ? [filet('─'.repeat(configuration.largeur))] : []
   // Les espaces vides que html-to-text laisse en tete et en queue du bloc ne passent pas
@@ -74,15 +94,15 @@ const habillage = (texte: string, s: StyleTerminal): string => {
   const encadrees = lignes.map((l) => terminalCoupe(l, interieure()))
   const titre = encadrees.shift() ?? ''
   const chapeau = `┌ ${titre} `
-  const debut = filet(chapeau)
   const reste = Math.max(1, configuration.largeur - [...terminalSansAnsi(chapeau)].length - 1)
+  const debut = `${filet('┌ ')}${titre}${filet(` ${'─'.repeat(reste)}┐`)}`
   const corps = encadrees.map((l) => `${filet('│ ')}${terminalPadded(l, interieure())} ${filet('│')}`)
-  return [...haut, `${debut}${'─'.repeat(reste)}${filet('┐')}`, ...corps, filet(`└${'─'.repeat(configuration.largeur - 2)}┘`), ...bas].join('\n')
+  return [...haut, debut, ...corps, filet(`└${'─'.repeat(configuration.largeur - 2)}┘`), ...bas].join('\n')
 }
 
-const blocStyle = (styleDe: Liseur): Formateur => (elem, walk, builder, opts) => {
+const blocStyle = (styleDe: Liseur, encre: string): Formateur => (elem, walk, builder, opts) => {
   const style = styleDe(elem.name, classesDe(elem))
-  const teinte = teinteDe(style)
+  const teinte = teinteDe(style, encre)
   const encadre = Boolean(traitDe(style))
   const habille = encadre || style['border-top'] || style['border-bottom']
   builder.openBlock({ leadingLineBreaks: opts.leadingLineBreaks ?? 1, reservedLineLength: encadre ? 4 : 0 })
@@ -91,13 +111,13 @@ const blocStyle = (styleDe: Liseur): Formateur => (elem, walk, builder, opts) =>
   if (teinte) builder.addInline(terminalReinit)
   builder.closeBlock({
     trailingLineBreaks: opts.trailingLineBreaks ?? 1,
-    blockTransform: habille ? (t) => habillage(t, style) : undefined,
+    blockTransform: habille ? (t) => habillage(t, style, encre) : undefined,
   })
 }
 
-const inlineStyle = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
+const inlineStyle = (styleDe: Liseur, encre: string): Formateur => (elem, walk, builder) => {
   const style = styleDe(elem.name, classesDe(elem))
-  const teinte = teinteDe(style)
+  const teinte = teinteDe(style, encre)
   const casse = style['text-transform']
   const transformerTexte = casse === 'uppercase'
     ? (s: string) => s.toUpperCase()
@@ -112,9 +132,9 @@ const inlineStyle = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
   if (aEspaceApres(elem)) builder.addLiteral(' ')
 }
 
-const lien = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
+const lien = (styleDe: Liseur, encre: string): Formateur => (elem, walk, builder) => {
   const style = styleDe('a', classesDe(elem))
-  const teinte = teinteDe(style)
+  const teinte = teinteDe(style, encre)
   // Un lien borde (les cartes de l'accueil sont des <a> bordees) devient un cadre ;
   // les liens de texte restent en ligne, sinon la navigation sauterait une ligne par lien.
   const encadre = Boolean(traitDe(style))
@@ -128,7 +148,7 @@ const lien = (styleDe: Liseur): Formateur => (elem, walk, builder) => {
   if (aEspaceApres(elem)) builder.addLiteral(' ')
   builder.closeBlock({
     trailingLineBreaks: encadre ? 1 : 0,
-    blockTransform: encadre ? (t) => habillage(t, style) : undefined,
+    blockTransform: encadre ? (t) => habillage(t, style, encre) : undefined,
   })
 }
 
@@ -165,11 +185,12 @@ const barreDePages = (actif: string, variables: Map<string, string>): string => 
 }
 
 export const terminalVersTexte = (html: string, cssExterne = '', actif = ''): string => {
-  const { styleDe, variables } = terminalLireCss(html, cssExterne)
+  const { styleDe, variables, parCle } = terminalLireCss(html, cssExterne)
+  const encre = encreDe(parCle)
   const formateurs: Record<string, Formateur> = {
-    bloc: blocStyle(styleDe),
-    inline: inlineStyle(styleDe),
-    lien: lien(styleDe),
+    bloc: blocStyle(styleDe, encre),
+    inline: inlineStyle(styleDe, encre),
+    lien: lien(styleDe, encre),
     rien,
   }
   const selecteurs = [

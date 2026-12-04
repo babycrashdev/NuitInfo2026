@@ -52,6 +52,12 @@ de `:root`. Les bordures deviennent des cadres `┌─┐ │ │ └─┘` et 
 `border-bottom` des filets pleine largeur. Un lien encadré devient un cadre, un lien de texte
 reste en ligne avec son chemin.
 
+Le terminal n'a pas de fond, et ne rend pas les `background-color` : l'encre de base d'une page
+est sa couleur de texte (`racine`, puis `body`), et les gris sombres déclarés en `color` y sont
+relevés — une page « papier » (journal : fond `#f3ede2`, encre `#181715`) serait sinon invisible
+sur un terminal sombre. Un cadre ne colore que ses traits, jamais son contenu. Les quasi-blancs
+peu saturés prennent la cellule chaude du cube 6×6×6 : le blanc y sort en crème.
+
 ## Limites connues, par écrit
 
 - **Le site doit rendre côté serveur.** Une page rendue seulement dans le navigateur

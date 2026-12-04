@@ -10,7 +10,7 @@ export default defineNuxtConfig({
     racine: ['.defi-page', '.museum-showcase', '.intro-overlay', '.story-stage', '.newspaper-page'],
     raccourcis: { '/site': '/defis/musee' },
     // Barre affichee en bas de chaque page texte : la page visitee apparait en gras et colore.
-    pages: ['/', '/site', '/defis', '/defis/musee', '/histoire', '/journal', '/defis/lecture-css'],
+    pages: ['/', '/site', '/defis/musee', '/histoire', '/journal'],
   },
 
   nitro: {
