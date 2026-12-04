@@ -62,6 +62,11 @@
             pkgs.patchelf # recharge workerd avec le glibc de Nix
             pkgs.coreutils
             pkgs.findutils # xargs
+            # chafa : le convertisseur d'images du terminal. npm run pixel
+            # (outillage/pixeliser.mjs) l'appelle pour ecrire outillage/pixels/.
+            # Le script n'installe rien, il suppose chafa dans le PATH (CHAFA=/chemin pour
+            # l'indiquer ailleurs).
+            pkgs.chafa
             glibc-nix
             recharger-workerd
             patch-shims

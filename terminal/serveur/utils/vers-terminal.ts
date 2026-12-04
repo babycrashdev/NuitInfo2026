@@ -162,9 +162,10 @@ const rien: Formateur = (elem, walk, builder) => {
   builder.closeBlock({ trailingLineBreaks: 0 })
 }
 
-// Une <img> devient son pre-rendu terminal : `node outillage/pixeliser.mjs` parcourt les images
-// du depot et ecrit terminal/pixels/. Sans pre-rendu, on retombe sur l'alt, comme avant.
-// Le rendu ne colore que le trait, jamais le fond : le terminal du visiteur garde son theme.
+// Une <img> devient sa copie texte : `npm run pixel` (outillage/pixeliser.mjs) parcourt les
+// images du depot et ecrit le dossier declare par l'option `pixels`. Sans copie, on retombe sur
+// l'alt, comme avant. La copie ne colore que le trait, jamais le fond : le terminal du visiteur
+// garde son theme.
 const image: Formateur = (elem, walk, builder) => {
   const src = (elem.attribs.src ?? '').split(/[?#]/)[0] ?? ''
   const pixel = PIXELS[src.startsWith('/') ? src : `/${src}`]

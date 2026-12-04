@@ -100,20 +100,34 @@ dizaines de millisecondes et des centaines de kilo-octets, dans un isolate payé
 Elle est donc rendue depuis un fichier texte **prérendu à la main, avant le déploiement** :
 
 ```
-npm run pixel        # node outillage/pixeliser.mjs
+npm run pixel        # outillage/pixeliser.mjs, appelle chafa
 ```
 
-Le script parcourt les images suivies par git, et écrit dans `outillage/pixels/` une copie par
-image (`<chemin>.txt`) + `index.ts`, la table `src de l'image → copie`. Le module ne fait que
-lire cette table (`pixels:` de `nuxt.config.ts`) : rien n'est calculé à la requête.
+Le script parcourt les images suivies par git et écrit dans `outillage/pixels/` une copie par
+image + `index.ts`, la table `src de l'image → copie`. Le module ne fait que lire cette table
+(option `pixels` de `nuxt.config.ts`) : rien n'est calculé à la requête. `chafa` vient du
+`flake.nix` ; `CHAFA=/chemin/vers/chafa` indique le binaire ailleurs.
 
-Rendu, choisi pour un terminal 80 colonnes sans theme connu du visiteur :
-- **1 cellule = 2×2 pixels**, points braille : une ligne de texte vaut deux lignes d'image ;
-- **densité** `⠀ · ▒ █` = luminosité, **8 teintes** ANSI = couleur du trait, ramenées aux
-  couleurs pleines du cube 256 par `terminalSgr256` (la fonction qui colore deja le reste du site) ;
-- **jamais de couleur de fond** : le terminal garde son theme, `?color=never` retire juste les
-  teintes et laisse les densites.
+Commande de rendu, et pourquoi :
 
-Mesures sur `public/images/casino-exterior.jpg` (768×1376, 748 K) : 80×20, 9,2 K de copie,
-`/defis/casino` passe de 22 a 41 lignes, largeur maximale 80 colonnes, 0 balise HTML.
+```
+chafa -f symbols --symbols braille --fg-only -c 256 -O 5 -s 80x20 --stretch \
+      --label off --probe off --polite on image.jpg
+```
+
+- **`--symbols braille`** : 1 cellule = 2×2 pixels, une ligne de texte vaut deux lignes d'image ;
+- **`--fg-only`** : aucun code de couleur de fond. Le terminal du visiteur garde son thème ; un
+  fond imposé par l'image rendrait le texte illisible sur un thème clair ;
+- **`-c 256`** : codes indexés 256 couleurs, pas de 24 bits — un terminal ancien affiche quand
+  même l'image, avec moins de teintes. `-c full` (24 bits) émet 32 K de codes par image ;
+- **`--stretch`** : remplit les 80×20, aspect ignoré. C'est une bannière, pas une miniature
+  fidèle ;
+- **`--probe off --polite on`** : sortie déterministe sans terminal, aucun code de positionnement
+  du curseur dans le fichier.
+
+Mesures sur `public/images/casino-exterior.jpg` (768×1376, 748 K) : copie de 14 K, 80×20,
+`/defis/casino` passe de 22 à 41 lignes (SGR 930), largeur maximale 80 colonnes, 0 balise HTML,
+cache 17 ms. Le script auto-contrôle ces trois garanties (largeur, absence de fond, absence de
+24 bits) et sort en code 1 si l'une manque.
+
 
