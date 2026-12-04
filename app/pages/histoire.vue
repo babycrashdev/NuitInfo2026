@@ -387,6 +387,16 @@ onUnmounted(() => {
       </Transition>
     </div>
 
+    <!-- Le recit de l'intro, tel que la video le dit. Le terminal ne lit pas la video :
+         il imprime ces phrases. Masquees a l'ecran par display:none, regle qu'il ignore. -->
+    <div class="recit-textuel">
+      <h1>Nuit du 5 décembre 2026 — ce que j'ai vu</h1>
+      <p v-for="(phrase, index) in sentences" :key="index">
+        {{ index + 1 }}. {{ phrase.text }}
+      </p>
+      <p>Les preuves sont réunies dans les carnets : <a href="/journal">les carnets du journal</a>.</p>
+    </div>
+
     <span class="skip-hint" aria-hidden="true">Cliquer pour passer →</span>
   </div>
 </template>
@@ -696,5 +706,10 @@ body {
 .subtitle-fade-leave-to {
   opacity: 0;
   transform: translateY(-4px);
+}
+
+/* Vue seulement par la version texte du site, jamais a l'ecran. */
+.recit-textuel {
+  display: none;
 }
 </style>

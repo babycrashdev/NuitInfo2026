@@ -2071,6 +2071,34 @@ onUnmounted(() => {
         </div>
       </div>
     </div>
+    <!-- Version texte du casino : le terminal ne voit ni le canvas WebGL ni les jeux,
+         il lit ce bloc et la copie texte de l'image. Masque a l'ecran par display:none,
+         regle que le lecteur CSS du terminal ignore. -->
+    <img
+      class="casino-textuel"
+      src="/images/casino-lobby.png"
+      alt="Le hall d'accueil du Grand Casino"
+    >
+    <section class="casino-textuel">
+      <h1>Le Grand Casino Élysée-Orbite</h1>
+      <p>
+        Le casino de la Nuit de l'Info se visite à pied, en trois dimensions, et ne se joue
+        que dans un navigateur. Vous entrez avec 100 C en poche ; vous en ressortez avec ce
+        que vous avez réussi à ne pas perdre.
+      </p>
+      <h2>Les six salles</h2>
+      <p>Hall d'Accueil · Kiosque Tabac-Jeux chez le tabagiste · Blackjack 3D · Roulette 3D · Poker 3D · Machine 777.</p>
+      <h2>Se déplacer</h2>
+      <p>Z Q S D marcher · Majuscule courir · Espace sauter · E interagir · Échap se lever. La souris oriente le regard.</p>
+      <h2>Tirer le levier de la Machine 777</h2>
+      <p>Clic sur le levier, glisser vers le bas, relâcher. Il faut avoir de quoi payer la mise : sans assez de coins, la machine refuse de partir.</p>
+      <h2>Les quêtes du kiosque</h2>
+      <p>Premier Grattage : gratte ton premier ticket (+15 C). Chanceux du Kiosque : remporte un gain sur un ticket à gratter (+25 C).</p>
+      <p>
+        Le journal raconte d'où vient ce casino : <a href="/journal">les carnets du journal</a>.
+        L'autre jeu du site : <a href="/defis/casse-briques">le casse-briques</a>.
+      </p>
+    </section>
   </main>
 </template>
 
@@ -3121,5 +3149,10 @@ onUnmounted(() => {
   .rl-num-grid {
     grid-template-columns: repeat(13, 1fr);
   }
+}
+
+/* Vue seulement par la version texte du site, jamais a l'ecran. */
+.casino-textuel {
+  display: none;
 }
 </style>
