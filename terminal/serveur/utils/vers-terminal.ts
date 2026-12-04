@@ -176,6 +176,18 @@ const image: Formateur = (elem, walk, builder) => {
   builder.closeBlock({ trailingLineBreaks: 1 })
 }
 
+// Un <iframe> est une fenetre de navigateur : le terminal n'en a pas. Le texte de la page appelee
+// est recupere par le middleware (profondeur 1) et insere a la place. Sans texte — iframe externe,
+// page absente —, l'adresse est imprimee : c'est la seule trace utile a un client texte.
+const cadre = (textes: Record<string, string>): Formateur => (elem, walk, builder) => {
+  const src = (elem.attribs.src ?? '').split('#')[0] ?? ''
+  const texte = textes[src] ?? textes[src.split('?')[0] ?? '']
+  builder.openBlock({ leadingLineBreaks: 1, isPre: true })
+  if (texte) builder.addInline(texte.split('\n').map((l: string) => terminalCoupe(l, configuration.largeur)).join('\n'), { noWordTransform: true })
+  else if (src) builder.addLiteral(src)
+  builder.closeBlock({ trailingLineBreaks: 1 })
+}
+
 const BALISES_BLOCS = ['div', 'section', 'main', 'header', 'footer', 'nav', 'article', 'p', 'h1', 'h2', 'h3', 'h4']
 const BALISES_INLINE = ['span', 'strong', 'b', 'em', 'i', 'code', 'label', 'small', 'sup']
 
@@ -206,7 +218,7 @@ const barreDePages = (actif: string, variables: Map<string, string>, encre: stri
   return `\n\n${filet}\n${lignes.join('\n')}\n`
 }
 
-export const terminalVersTexte = (html: string, cssExterne = '', actif = ''): string => {
+export const terminalVersTexte = (html: string, cssExterne = '', actif = '', cadres: Record<string, string> = {}): string => {
   const { styleDe, variables, parCle } = terminalLireCss(html, cssExterne)
   const encre = encreDe(parCle)
   const formateurs: Record<string, Formateur> = {
@@ -214,6 +226,7 @@ export const terminalVersTexte = (html: string, cssExterne = '', actif = ''): st
     inline: inlineStyle(styleDe, encre),
     lien: lien(styleDe, encre),
     image,
+    cadre: cadre(cadres),
     rien,
   }
   const selecteurs = [
@@ -221,6 +234,7 @@ export const terminalVersTexte = (html: string, cssExterne = '', actif = ''): st
     ...BALISES_INLINE.map((selector) => ({ selector, format: 'inline' })),
     { selector: 'a', format: 'lien' },
     { selector: 'img', format: 'image' },
+    { selector: 'iframe', format: 'cadre' },
     { selector: 'form', format: 'rien' },
     { selector: 'input', format: 'rien' },
     { selector: 'select', format: 'rien' },

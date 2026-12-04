@@ -23,8 +23,8 @@ const cache = new Map<string, { status: number, texte: string, a: number }>()
 // ~1 ms : chaque page est garde `cache` secondes.
 // La cle du cache est le chemin demande, pas le chemin rendu : la barre du bas marque la page
 // visitee, un raccourci et le chemin reel rendent la meme page avec deux barres differentes.
-const copieDe = async (chemin: string, duree: number, actif: string) => {
-  const connue = cache.get(actif)
+const copieDe = async (chemin: string, duree: number, actif: string, profond = false) => {
+  const connue = profond ? undefined : cache.get(actif)
   if (connue && Date.now() - connue.a < duree * 1000) return connue
   // localFetch appelle le handler de l'app Nuxt dans le meme processus (node-mock-http) :
   // pas de requete reseau, pas de localhost, pas d'entree d'isolate. En UA navigateur +
@@ -44,11 +44,36 @@ const copieDe = async (chemin: string, duree: number, actif: string) => {
   const html = await fraiche.text()
   const copie = {
     status: fraiche.status,
-    texte: terminalVersTexte(html, await terminalFeuillesLiees(html), actif),
+    texte: terminalVersTexte(html, await terminalFeuillesLiees(html), actif, profond ? {} : await textesDesCadres(html)),
     a: Date.now(),
   }
-  cache.set(actif, copie)
+  if (!profond) cache.set(actif, copie)
   return copie
+}
+
+// Un <iframe> est une fenetre de navigateur, le terminal n'en rend rien : le texte de la page
+// appelee est recupere ici, par le meme self-fetch, et insere a la place par le formateur
+// `cadre`. Les adresses externes (site d'un autre) ne sont pas recuperees, le formateur imprime
+// l'adresse. Garde anti-recursive : la requete interne se declare « inseree », la page appelee
+// n'insere donc pas les siennes, la profondeur est plafonnee a 1.
+const BARRE = ' PAGES '
+const textesDesCadres = async (html: string) => {
+  const adresses = [
+    ...new Set([...html.matchAll(/<iframe[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1])),
+  ].filter((s) => s.startsWith('/') && !s.startsWith('//'))
+  const textes: Record<string, string> = {}
+  await Promise.all(adresses.map(async (adresse) => {
+    const reponse = await useNitroApp().localFetch(adresse, {
+      headers: { 'user-agent': 'curl/8.8.0', accept: 'text/plain', 'x-terminal-cadre': '1' },
+    }).catch(() => null)
+    if (!reponse || reponse.status >= 400) return
+    const corps = (await reponse.text()).trim()
+    const barre = corps.indexOf(BARRE)
+    // La barre de navigation du bas est celle de la page appelee, pas de la page en cours.
+    // shortcut: coupe a la ligne contenant « PAGES », une page qui ecrirait ce mot le perdrait.
+    textes[adresse] = barre < 0 ? corps : corps.slice(0, corps.lastIndexOf('\n', corps.lastIndexOf('\n', barre) - 1))
+  }))
+  return textes
 }
 
 let exclusives: { sources: string[], regex: RegExp[] } = { sources: [], regex: [] }
@@ -69,7 +94,7 @@ export default defineEventHandler(async (event) => {
   if (!terminalVeutTexte(getHeader(event, 'user-agent'), getHeader(event, 'accept'), format)) return
 
   const chemin = reglages.raccourcis[pathname] ?? pathname
-  const { status, texte } = await copieDe(chemin, reglages.cache, pathname)
+  const { status, texte } = await copieDe(chemin, reglages.cache, pathname, getHeader(event, 'x-terminal-cadre') === '1')
   const corps = color === 'never' ? terminalSansAnsi(texte) : texte
   return new Response(`${corps.split('\n').map((l) => terminalCoupe(l, reglages.largeur)).join('\n')}\n`, {
     status,

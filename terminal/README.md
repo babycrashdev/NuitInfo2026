@@ -109,6 +109,14 @@ des fichiers texte prérendus, jamais générés à la requête : un isolate ser
 place ni le temps de décoder une image. Voir `outillage/pixeliser.mjs` et la section « Images »
 de `terminal_archi.md`.
 
+## Iframes
+
+Un `<iframe>` est une fenêtre de navigateur : le terminal n'en rend rien. Le texte de la page
+appelée est donc récupéré par le même appel interne que la page, et inséré à la place du cadre.
+Une seule profondeur (la requête interne se déclare insérée), les adresses extérieures ne sont
+pas récupérées : leur adresse est imprimée. Le texte inséré arrive avec ses propres couleurs, sa
+barre de navigation est retirée.
+
 ## Le site de ce dépôt
 
 Les pages du site sont `/`, `/defis/casino`, `/defis/exemple`, `/histoire`, `/journal`. La greffe

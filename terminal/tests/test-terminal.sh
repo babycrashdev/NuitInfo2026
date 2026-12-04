@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Batterie de mesures du serveur local (port 3999, build NITRO_PRESET=node-server).
 # bash terminal/tests/test-terminal.sh
-S=http://127.0.0.1:3999
+S=${BASE:-http://127.0.0.1:3999}
 W=$(mktemp -d)
 
 mesure() { # fichier, entetes, etiquette

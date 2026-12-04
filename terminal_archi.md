@@ -130,4 +130,26 @@ Mesures sur `public/images/casino-exterior.jpg` (768×1376, 748 K) : copie de 14
 cache 17 ms. Le script auto-contrôle ces trois garanties (largeur, absence de fond, absence de
 24 bits) et sort en code 1 si l'une manque.
 
+## Iframes : la page appelée remplace le cadre
+
+Un `<iframe>` est une fenêtre de navigateur, et les jeux du site sont des canvas en
+`<ClientOnly>` : le terminal n'a rien à en tirer. `terminal/serveur/middleware/terminal.ts`
+repère donc les `<iframe src="/…">` de la page rendue, relance le même appel interne sur chaque
+adresse en client texte, et donne les textes au formateur `cadre` de `vers-terminal.ts`, qui les
+insère à la place du cadre (bloc `isPre`, texte verbatim).
+
+- **Profondeur 1** : la requête interne porte l'en-tête `x-terminal-cadre: 1`, la page appelée ne
+  réinsère pas les siennes. Sans cette garde, deux pages qui s'encadrent l'une l'autre appellent
+  le serveur jusqu'à l'épuisement.
+- Les réponses insérées ne passent pas par le cache (elles sont le composant d'une page qui y
+  passe), les pages seules oui : première requête du `/journal` 230 ms, les suivantes 4 ms.
+- La barre de navigation de la page insérée est coupée, sinon le texte porté en contient deux.
+- Adresse extérieure (autre site) non récupérée : le formateur imprime l'adresse, seule trace
+  utile pour un client texte.
+
+Mesuré sur `/journal` : 100 → **154 lignes**, le cadre du casino porte la copie texte du casino,
+celui du casse-briques la copie de `CasseBrique.jpg`, l'iframe laser-game imprime
+`┌ https://laser-game.jesse-veluz.fr ───`. La copie d'image fait 80 colonnes, l'intérieur d'un
+cadre en laisse 76 : l'image est rognée de 4 colonnes dans un cadre.
+
 
