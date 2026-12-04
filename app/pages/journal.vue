@@ -5,54 +5,47 @@ const articles = [
   {
     slug: 'casino-ultra-riches',
     link: '/defis/casino',
+    iframeSrc: '/defis/casino',
+    external: false,
     rubrique: 'FINANCE & DÉMESURE · CARNET #01',
     title: 'Le « Grand Casino Élysée-Orbite » : la roulette des milliardaires',
     subtitle: 'Fondé par les grandes fortunes actuelles, ce cercle fermé mise désormais les ressources mondiales sur un coup de dés.',
-    imageTag: 'CROQUIS #01 · CLIQUER POUR EXPLORER',
-    imageCaption: 'FIG. 1 — Plan de la table de jeu centrale où les Jetons Souverains remplacent les devises nationales.',
+    imageTag: 'APERÇU EN DIRECT · TERMINAL DU CASINO',
+    imageCaption: 'FIG. 1 — Interface interactive du casino réservé aux 0,001 % les plus riches.',
     body: 'Las Vegas et Monaco ne suffisaient plus à tromper leur ennui. D’après les feuillets saisis sur le sujet, les milliardaires de notre époque auraient bâti un sanctuaire du jeu réservé aux 0,001 % les plus riches. À l’intérieur, on ne mise plus de simples millions, mais des concessions d’eau potable, des brevets médicaux ou des fuseaux horaires entiers. Le témoin affirme que 94 % de l’économie mondiale y change de main chaque vendredi soir.'
   },
   {
-    slug: 'neuropass-serenite',
-    rubrique: 'SANTÉ & TRAVAIL · CARNET #02',
-    title: 'Implant « Sérénité+ » : la tristesse et l’esprit critique éradiqués',
-    subtitle: 'Un micro-courant cortical remplace vos doutes par une gratitude infinie envers votre employeur.',
-    imageTag: 'SCHÉMA #02',
-    imageCaption: 'FIG. 2 — Dessin d’un circuit micro-crânien baptisé « Module de Gratitude Salariale ».',
-    body: 'Pourquoi souffrir d’anxiété climatique quand une simple impulsion électrique suffit à produire une euphorie docile ? Dans le futur qu’il décrit, chaque salarié souscrit automatiquement à Sérénité+ (149 €/mois prélevés à la source). Résultat : 100 % des citoyens se déclarent « extrêmement heureux » et aucune grève n’aurait eu lieu depuis quatre ans.'
+    slug: 'casse-brique-gen-z',
+    link: '/defis/casse-briques',
+    iframeSrc: '/defis/casse-briques',
+    external: false,
+    rubrique: 'ADDICTION NUMÉRIQUE · CARNET #02',
+    title: '« Brick-Overload » : le casse-brique hypnotique qui a fait basculer toute la Gen Z',
+    subtitle: 'Une avalanche de particules, de flashs et d’explosions dopaminergiques qui a paralysé toute une génération devant son écran.',
+    imageTag: 'SIMULATION · CARNET #02',
+    imageCaption: 'FIG. 2 — Prototype reconstitué de l’application de destruction de briques à hyper-stimulation sensorielle.',
+    body: 'Selon le récit du voyageur, tout a commencé par un simple jeu mobile en apparence inoffensif : détruire des rangées de briques. Mais ses concepteurs y avaient calibré un déluge d’effets visuels, de secousses d’écran et de combos sonores déclenchant un pic continu de dopamine. En trois mois, des millions de jeunes de la Gen Z auraient cessé de dormir ou de sortir, rivés jours et nuits à briser des briques jusqu’à l’épuisement nerveux.'
   },
   {
-    slug: 'ecopur-biocycle',
-    rubrique: 'ÉCOLOGIE & RETRAITES · CARNET #03',
-    title: 'Programme « Biocycle Citoyen » : utiles jusqu’au dernier gramme',
-    subtitle: 'À 68 ans ou sous 400 points de score social, chaque habitant est joyeusement reconverti en engrais.',
-    imageTag: 'PLAN #03',
-    imageCaption: 'FIG. 3 — Diagramme d’une usine de compostage urbain alimentant des vergers municipaux.',
-    body: 'Comment résoudre d’un seul coup le déficit des retraites et l’appauvrissement des sols ? L’homme a éclaté d’un rire nerveux avant de nous tendre ce prospectus : dès 68 ans — ou sous la barre des 400 points civiques — chaque citoyen intègre le cycle de valorisation organique haute performance pour nourrir les vergers urbains.'
+    slug: 'laser-game-cobaye',
+    link: 'https://laser-game.jesse-veluz.fr',
+    iframeSrc: 'https://laser-game.jesse-veluz.fr',
+    external: true,
+    rubrique: 'EXPÉRIENCE INTERDITE · CARNET #03',
+    title: 'Scandale « Laser-Live » : un humain enfermé dans un jeu contrôlé via internet',
+    subtitle: 'Ce que les joueurs prenaient pour un avatar numérique était en réalité un véritable prisonnier guidé à distance.',
+    imageTag: 'FLUX EN DIRECT · CARNET #03',
+    imageCaption: 'FIG. 3 — Terminal web permettant de piloter le sujet en temps réel dans l’arène.',
+    body: 'C’est l’un des feuillets les plus glaçants de sa mallette. Un studio clandestin aurait lancé un prototype de jeu en ligne accessible depuis un simple navigateur. Les internautes pensaient diriger un personnage virtuel dans un parcours laser ; ils contrôlaient en réalité les mouvements d’un véritable individu retenu captif dans un décor réel, contraint d’obéir aux clics de milliers d’inconnus.'
   },
-  {
-    slug: 'atmos-premium-air',
-    rubrique: 'RESSOURCES · CARNET #04',
-    title: 'Oxygène « Atmos-Gold » : respirez l’air authentique du XXe siècle',
-    subtitle: 'Pour les non-abonnés, la respiration en extérieur reste gracieusement tolérée 15 minutes par jour.',
-    imageTag: 'BREVET #04',
-    imageCaption: 'FIG. 4 — Croquis d’une bonbonne portative munie d’un compteur horaire et d’un lecteur de carte.',
-    body: 'Selon son récit, la troposphère aurait été brevetée en 2045. Sous des dômes filtrants, les abonnés Premium profitent d’un air enrichi à 21 % d’oxygène pur sans microplastiques. Les autres citoyens disposent d’un forfait gratuit de quinze minutes quotidiennes à l’air libre avant facturation à la bouffée.'
-  },
-  {
-    slug: 'chrono-travail-infini',
-    rubrique: 'PRODUCTIVITÉ · CARNET #05',
-    title: 'Protocole « No-Rest » : le sommeil définitivement aboli',
-    subtitle: 'Grâce à l’eau courante nano-caféinée, l’humanité travaille 22 heures sur 24 dans la bonne humeur.',
-    imageTag: 'RAPPORT #05',
-    imageCaption: 'FIG. 5 — Horloge à 24 heures annotée par le sujet : 22 h de production, 2 h de maintenance.',
-    body: '« Dormir huit heures par nuit était une superstition archaïque », nous a-t-il lancé, les yeux injectés de sang. Dans sa vision de 2046, une nano-synthèse caféinée injectée dans l’eau potable municipale supprime tout besoin de repos, propulsant le PIB mondial de +310 %.'
-  }
 ]
 
-const openArticle = (link?: string) => {
-  if (link) {
-    navigateTo(link)
+const openArticle = (art: (typeof articles)[number]) => {
+  if (!art.link) return
+  if (art.external) {
+    window.open(art.link, '_blank', 'noopener,noreferrer')
+  } else {
+    navigateTo(art.link)
   }
 }
 </script>
@@ -78,24 +71,11 @@ const openArticle = (link?: string) => {
       <!-- LA UNE : L'HOMME DU FUTUR -->
       <section class="front-story">
         <div class="kicker">FAIT DIVERS OU PROPHÉTIE ?</div>
-        <h2 class="headline">Un homme reviens du future !!!</h2>
+        <h2 class="headline">Un homme reviens du futur !!!</h2>
 
         <p class="deck">
           Retrouvé hagard hier à l'aube avec une mallette de plans impossibles, un inconnu affirme débarquer de 2046. Génie visionnaire ou mythomane en plein délire ? Enquête sur ses troublantes révélations.
         </p>
-
-        <!-- Placeholder Photo de Une -->
-        <figure class="photo-box">
-          <div class="photo-placeholder">
-            <span class="photo-stamp">PHOTO D'ARCHIVE · COMMISSARIAT</span>
-            <p>
-              [ Emplacement photo : portrait de l'inconnu en combinaison argentée déchirée, serrant ses carnets contre lui ]
-            </p>
-          </div>
-          <figcaption>
-            L'individu refuse de donner son nom mais soutient que nos dirigeants lui « doivent déjà des droits d'auteur ».
-          </figcaption>
-        </figure>
 
         <div class="intro-columns">
           <p>
@@ -118,20 +98,35 @@ const openArticle = (link?: string) => {
           :key="art.slug"
           class="news-article"
           :class="{ 'is-clickable': Boolean(art.link) }"
-          @click="openArticle(art.link)"
+          @click="openArticle(art)"
         >
           <div class="article-rubrique">
             <span>{{ art.rubrique }}</span>
-            <span v-if="art.link" class="read-more-tag">CONSULTER LE DOSSIER →</span>
+            <span v-if="art.link" class="read-more-tag">
+              {{ art.external ? 'OUVRIR LE SITE EXTERNE ↗' : 'OUVRIR EN PLEIN ÉCRAN →' }}
+            </span>
           </div>
           <h3 class="article-title">{{ art.title }}</h3>
           <p class="article-subtitle">{{ art.subtitle }}</p>
 
-          <div class="article-content">
+          <div class="article-content" :class="{ 'has-iframe': Boolean(art.iframeSrc) }">
             <p class="article-body">{{ art.body }}</p>
 
-            <!-- Placeholder Illustration -->
-            <figure class="photo-box small">
+            <!-- Iframe interactive ou Placeholder Illustration -->
+            <figure v-if="art.iframeSrc" class="photo-box iframe-box" @click.stop>
+              <div class="iframe-wrapper">
+                <iframe
+                  :src="art.iframeSrc"
+                  :title="art.title"
+                  class="article-iframe"
+                  loading="lazy"
+                  allow="fullscreen"
+                ></iframe>
+              </div>
+              <figcaption>{{ art.imageCaption }}</figcaption>
+            </figure>
+
+            <figure v-else class="photo-box small">
               <div class="photo-placeholder">
                 <span class="photo-stamp">{{ art.imageTag }}</span>
                 <p>[ Emplacement illustration / croquis du carnet ]</p>
@@ -150,7 +145,7 @@ const openArticle = (link?: string) => {
   </div>
 </template>
 
-<!-- Style global pour supprimer tout contour/marge blanche autour de la page -->
+<!-- Réactivation du scroll vertical et suppression des marges blanches -->
 <style>
 html,
 body,
@@ -177,7 +172,6 @@ body,
   padding: 2.5rem 1rem 4rem;
   color: #181715;
   font-family: 'Newsreader', Georgia, serif;
-  overflow-x: hidden;
 }
 
 /* Transition d'arrivée : le journal émerge du noir et vient se poser devant le lecteur */
@@ -350,6 +344,22 @@ body,
   margin-top: 0.4rem;
 }
 
+/* Iframes intégrées */
+.iframe-wrapper {
+  width: 100%;
+  height: 400px;
+  border: 1px solid #181715;
+  background-color: #09090b;
+  overflow: hidden;
+}
+
+.article-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
 /* Séparateur de section */
 .section-divider {
   border-top: 2px solid #181715;
@@ -443,6 +453,11 @@ body,
   align-items: start;
 }
 
+/* Pleine largeur sous le texte pour les articles avec iframe */
+.article-content.has-iframe {
+  grid-template-columns: 1fr;
+}
+
 .article-body {
   font-size: 1.02rem;
   line-height: 1.65;
@@ -469,6 +484,10 @@ body,
   .intro-columns,
   .article-content {
     grid-template-columns: 1fr;
+  }
+
+  .iframe-wrapper {
+    height: 300px;
   }
 }
 </style>

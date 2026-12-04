@@ -20,9 +20,10 @@ export const CHALLENGES: ChallengeMeta[] = [
     status: 'done',
   },
   {
-    slug: 'casino',
-    title: 'Défi Casino & IA',
-    description: 'Défi Casino & IA (également accessible via /casino).',
-    status: 'wip',
+    slug: 'casse-briques',
+    title: 'Défi Capgemini — Casse-Briques Démolition',
+    description: 'Jeu BD en 3 actes : Casse-briques fermé → Tranchage Ninja à la truelle → FPS 2.5D « Tout Casser ».',
+    author: 'Équipe Capgemini',
+    status: 'done',
   },
 ]
