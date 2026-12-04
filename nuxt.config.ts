@@ -12,7 +12,7 @@ export default defineNuxtConfig({
     // Copie texte de chaque <img>, 80 colonnes max : node outillage/pixeliser.mjs.
     pixels: 'outillage/pixels',
     // Barre affichee en bas de chaque page texte : la page visitee apparait en gras et colore.
-    pages: ['/', '/defis/casino', '/defis/exemple', '/histoire', '/journal'],
+    pages: ['/', '/defis/casino', '/defis/casse-briques', '/defis/exemple', '/histoire', '/journal'],
   },
 
   nitro: {
