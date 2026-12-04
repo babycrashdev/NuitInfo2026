@@ -20,10 +20,9 @@ export const CHALLENGES: ChallengeMeta[] = [
     status: 'done',
   },
   {
-    slug: 'musee',
-    title: 'Musée des réussites humaines',
-    description: 'Quatre salles, 2006–2046 : le même musée en web et en terminal (curl), avec ajouts des visiteurs.',
-    author: 'Équipe NuitInfo',
+    slug: 'casino',
+    title: 'Défi Casino & IA',
+    description: 'Défi Casino & IA (également accessible via /casino).',
     status: 'wip',
   },
 ]

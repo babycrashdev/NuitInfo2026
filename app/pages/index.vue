@@ -1,19 +1,17 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 
-const aiQuestion = "Quelle destination temporelle souhaitez-vous explorer ?"
+const aiName = "OMNIPOTE"
+const aiTagline = "L'IA omnisciente à ton service :)"
+const aiQuestion = "Je sais déjà ce que tu vas me demander."
 const targetText = "Je souhaite me téléporter 20 ans dans le futur et voir les innovations de demain..."
 
 const displayedText = ref('')
 const currentIndex = ref(0)
 const isTeleporting = ref(false)
 const isReadyToLaunch = ref(false)
-const isBoosted = ref(false)
 
 let autoTypeTimer: ReturnType<typeof setInterval> | null = null
-let boostTimeout: ReturnType<typeof setTimeout> | null = null
-
-const progress = computed(() => Math.round((currentIndex.value / targetText.length) * 100))
 
 const advanceText = (step = 1) => {
   if (currentIndex.value >= targetText.length || isTeleporting.value) return
@@ -27,7 +25,7 @@ const advanceText = (step = 1) => {
     isReadyToLaunch.value = true
     setTimeout(() => {
       triggerTeleportation()
-    }, 600)
+    }, 650)
   }
 }
 
@@ -35,7 +33,7 @@ const startAutoTyping = () => {
   stopAutoTyping()
   autoTypeTimer = setInterval(() => {
     advanceText(1)
-  }, 50)
+  }, 45)
 }
 
 const stopAutoTyping = () => {
@@ -57,13 +55,6 @@ const handleKeydown = (e: KeyboardEvent) => {
   if (e.key.length !== 1) return
 
   e.preventDefault()
-
-  isBoosted.value = true
-  if (boostTimeout) clearTimeout(boostTimeout)
-  boostTimeout = setTimeout(() => {
-    isBoosted.value = false
-  }, 180)
-
   advanceText(4)
 }
 
@@ -74,212 +65,251 @@ const triggerTeleportation = () => {
 
   setTimeout(() => {
     navigateTo('/histoire')
-  }, 650)
+  }, 750)
 }
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
   setTimeout(() => {
     startAutoTyping()
-  }, 300)
+  }, 600)
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
   stopAutoTyping()
-  if (boostTimeout) clearTimeout(boostTimeout)
 })
 </script>
 
 <template>
-  <div 
-    class="intro-overlay" 
-    :class="{ 'teleport-active': isTeleporting }"
+  <div
+    class="omnipote-home"
+    :class="{ 'is-leaving': isTeleporting }"
   >
-    <div class="content-wrapper">
-      <div class="sys-meta">
-        SYS.NAV // HORIZON 2046
-      </div>
+    <!-- Identité minimaliste -->
+    <header class="top-brand">
+      <span class="brand-name">{{ aiName }}</span>
+      <span class="brand-sep">·</span>
+      <span class="brand-sub">{{ aiTagline }}</span>
+    </header>
 
-      <h1 class="ai-prompt">
+    <div class="center-stage">
+      <h1 class="greeting-title">
         {{ aiQuestion }}
       </h1>
 
-      <div 
-        class="terminal-box"
-        :class="{ 
-          'is-boosted': isBoosted,
-          'is-complete': isReadyToLaunch 
-        }"
-        @click="isReadyToLaunch ? triggerTeleportation() : advanceText(5)"
+      <!-- Barre de prompt sobre -->
+      <div
+        class="prompt-pill"
+        :class="{ 'is-ready': isReadyToLaunch }"
+        @click="isReadyToLaunch ? triggerTeleportation() : advanceText(6)"
       >
-        <div class="terminal-header">
-          <span>{{ isBoosted ? 'SAUT ACCÉLÉRÉ (4X)' : 'TRANSMISSION' }}</span>
-          <span>{{ String(progress).padStart(3, '0') }}%</span>
+        <span class="status-dot" aria-hidden="true"></span>
+
+        <div class="prompt-input-area">
+          <span v-if="displayedText" class="typed-prompt">{{ displayedText }}</span>
+          <span v-else class="placeholder-prompt">Inutile d'écrire, je connais déjà ta pensée...</span>
+          <span class="caret"></span>
         </div>
 
-        <p class="typed-text">
-          <span>{{ displayedText }}</span><span class="cursor"></span>
-        </p>
+        <div class="pill-right">
+          <span class="model-label">{{ aiName }}</span>
 
-        <div class="progress-track">
-          <div 
-            class="progress-fill" 
-            :style="{ width: `${progress}%` }"
-          ></div>
+          <button
+            type="button"
+            class="send-btn"
+            :class="{ active: displayedText.length > 0 }"
+            aria-label="Envoyer"
+            @click.stop="isReadyToLaunch ? triggerTeleportation() : advanceText(targetText.length)"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M5 12h14M13 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
         </div>
-      </div>
-
-      <div class="status-container">
-        <p v-if="!isReadyToLaunch" class="hint-text">
-          Tapez sur le clavier ou cliquez pour accélérer
-        </p>
-        <p v-else class="hint-text active">
-          Destination verrouillée : 2046
-        </p>
       </div>
     </div>
   </div>
-
 </template>
 
+<style>
+html,
+body {
+  overflow: hidden;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #000000;
+}
+</style>
+
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400&family=JetBrains+Mono:wght@400&display=swap');
 
-.intro-overlay {
-  --bg: #09090b;
-  --surface: #0e0e11;
-  --border: #222226;
-  --text: #f4f4f5;
-  --muted: #71717a;
-  --accent: #38bdf8;
-
+.omnipote-home {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background-color: var(--bg);
-  color: var(--text);
+  overflow: hidden;
+  background-color: #000000;
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: 'Inter', sans-serif;
+  padding: 1.5rem;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   user-select: none;
-  transition: opacity 0.6s ease;
+  transition: opacity 0.75s ease;
 }
 
-.intro-overlay.teleport-active {
+.omnipote-home.is-leaving {
   opacity: 0;
 }
 
-.content-wrapper {
-  width: 90%;
-  max-width: 600px;
-}
-
-.sys-meta {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  margin-bottom: 1rem;
-}
-
-.ai-prompt {
-  font-weight: 500;
-  font-size: clamp(1.25rem, 2.5vw, 1.65rem);
-  line-height: 1.35;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  margin: 0 0 2rem;
-}
-
-.terminal-box {
-  position: relative;
-  width: 100%;
-  min-height: 150px;
-  padding: 2.5rem 1.5rem 1.75rem;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  cursor: pointer;
-  overflow: hidden;
-  transition: border-color 0.2s ease;
-}
-
-.terminal-box:hover,
-.terminal-box.is-boosted {
-  border-color: #3f3f46;
-}
-
-.terminal-box.is-complete {
-  border-color: var(--accent);
-}
-
-.terminal-header {
+/* Signature discrète en haut à gauche */
+.top-brand {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 1.75rem;
+  left: 2rem;
   display: flex;
-  justify-content: space-between;
-  padding: 0.55rem 1rem;
-  border-bottom: 1px solid var(--border);
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.brand-name {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.85);
 }
 
-.terminal-box.is-boosted .terminal-header {
-  color: var(--accent);
+.brand-sep {
+  color: rgba(255, 255, 255, 0.25);
 }
 
-.typed-text {
-  font-size: 1.05rem;
-  line-height: 1.6;
-  margin: 0.25rem 0 0;
-  color: var(--text);
+.brand-sub {
+  font-size: 0.78rem;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.4);
 }
 
-.cursor {
+.center-stage {
+  width: 100%;
+  max-width: 700px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.25rem;
+}
+
+.greeting-title {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(1.6rem, 3.4vw, 2.35rem);
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+/* Barre pilule minimaliste */
+.prompt-pill {
+  width: 100%;
+  min-height: 58px;
+  padding: 0.8rem 1.1rem 0.8rem 1.35rem;
+  border-radius: 999px;
+  background-color: #0a0a0a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  cursor: pointer;
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.prompt-pill:hover {
+  background-color: #0f0f0f;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.prompt-pill.is-ready {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+/* Point blanc minimaliste qui cligne très lentement */
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.75);
+  flex-shrink: 0;
+  animation: subtleBlink 5s infinite;
+}
+
+@keyframes subtleBlink {
+  0%, 94%, 100% {
+    opacity: 0.85;
+  }
+  97% {
+    opacity: 0.15;
+  }
+}
+
+.prompt-input-area {
+  flex: 1;
+  font-size: 0.98rem;
+  font-weight: 300;
+  line-height: 1.45;
+  color: #ffffff;
+  overflow: hidden;
+}
+
+.placeholder-prompt {
+  color: rgba(255, 255, 255, 0.35);
+  font-style: italic;
+}
+
+.caret {
   display: inline-block;
-  width: 2px;
+  width: 1px;
   height: 1.15em;
-  background-color: var(--accent);
+  background-color: rgba(255, 255, 255, 0.8);
   vertical-align: middle;
   margin-left: 3px;
   animation: blink 1s step-end infinite;
 }
 
-.progress-track {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--border);
+.pill-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
 }
 
-.progress-fill {
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.08s linear;
-}
-
-.status-container {
-  margin-top: 1rem;
-  height: 24px;
-}
-
-.hint-text {
+.model-label {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.72rem;
-  color: var(--muted);
-  margin: 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.38);
 }
 
-.hint-text.active {
-  color: var(--accent);
+.send-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.send-btn.active {
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #000000;
 }
 
 @keyframes blink {
@@ -287,4 +317,23 @@ onUnmounted(() => {
   50% { opacity: 0; }
 }
 
+@media (max-width: 600px) {
+  .top-brand {
+    top: 1.25rem;
+    left: 1.25rem;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.2rem;
+  }
+
+  .brand-sep,
+  .model-label {
+    display: none;
+  }
+
+  .prompt-pill {
+    border-radius: 24px;
+    padding: 0.85rem 1rem;
+  }
+}
 </style>

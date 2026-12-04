@@ -3,13 +3,14 @@ const { data: health, pending } = await useFetch('/api/health')
 
 const articles = [
   {
-    slug: 'projet-helios-omega',
-    rubrique: 'DÉFENSE · CARNET #01',
-    title: 'Système « Hélios-Oméga » : la paix mondiale en 0,4 seconde',
-    subtitle: '48 lentilles solaires en orbite pour vitrifier proprement toute capitale turbulente avant la fin du JT.',
-    imageTag: 'CROQUIS #01',
-    imageCaption: 'FIG. 1 — Schéma griffonné par le sujet représentant un rayon solaire concentré sur une ville.',
-    body: 'Fini les bombes nucléaires archaïques et leurs radiations salissantes ! D’après ses feuillets couverts d’équations, l’humanité de 2039 aurait résolu les conflits grâce à 48 lentilles solaires à singularité gravitationnelle. N’importe quel foyer de contestation serait effacé depuis l’orbite sans retombée radioactive. Le témoin affirme qu’aucune guerre n’a été déclarée depuis 2041 : 99,98 % de conformité géopolitique.'
+    slug: 'casino-ultra-riches',
+    link: '/defis/casino',
+    rubrique: 'FINANCE & DÉMESURE · CARNET #01',
+    title: 'Le « Grand Casino Élysée-Orbite » : la roulette des milliardaires',
+    subtitle: 'Fondé par les grandes fortunes actuelles, ce cercle fermé mise désormais les ressources mondiales sur un coup de dés.',
+    imageTag: 'CROQUIS #01 · CLIQUER POUR EXPLORER',
+    imageCaption: 'FIG. 1 — Plan de la table de jeu centrale où les Jetons Souverains remplacent les devises nationales.',
+    body: 'Las Vegas et Monaco ne suffisaient plus à tromper leur ennui. D’après les feuillets saisis sur le sujet, les milliardaires de notre époque auraient bâti un sanctuaire du jeu réservé aux 0,001 % les plus riches. À l’intérieur, on ne mise plus de simples millions, mais des concessions d’eau potable, des brevets médicaux ou des fuseaux horaires entiers. Le témoin affirme que 94 % de l’économie mondiale y change de main chaque vendredi soir.'
   },
   {
     slug: 'neuropass-serenite',
@@ -48,6 +49,12 @@ const articles = [
     body: '« Dormir huit heures par nuit était une superstition archaïque », nous a-t-il lancé, les yeux injectés de sang. Dans sa vision de 2046, une nano-synthèse caféinée injectée dans l’eau potable municipale supprime tout besoin de repos, propulsant le PIB mondial de +310 %.'
   }
 ]
+
+const openArticle = (link?: string) => {
+  if (link) {
+    navigateTo(link)
+  }
+}
 </script>
 
 <template>
@@ -110,8 +117,13 @@ const articles = [
           v-for="art in articles"
           :key="art.slug"
           class="news-article"
+          :class="{ 'is-clickable': Boolean(art.link) }"
+          @click="openArticle(art.link)"
         >
-          <div class="article-rubrique">{{ art.rubrique }}</div>
+          <div class="article-rubrique">
+            <span>{{ art.rubrique }}</span>
+            <span v-if="art.link" class="read-more-tag">CONSULTER LE DOSSIER →</span>
+          </div>
           <h3 class="article-title">{{ art.title }}</h3>
           <p class="article-subtitle">{{ art.subtitle }}</p>
 
@@ -138,24 +150,61 @@ const articles = [
   </div>
 </template>
 
+<!-- Style global pour supprimer tout contour/marge blanche autour de la page -->
+<style>
+html,
+body,
+#__nuxt {
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: #000000 !important;
+  min-height: 100% !important;
+  height: auto !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+}
+</style>
+
 <style scoped>
 @import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Playfair+Display:wght@700;900&family=JetBrains+Mono:wght@400;600&display=swap');
 
 .newspaper-page {
-  background-color: #24211e;
+  box-sizing: border-box;
+  width: 100%;
   min-height: 100vh;
-  padding: 2rem 1rem;
+  margin: 0;
+  background-color: #000000;
+  padding: 2.5rem 1rem 4rem;
   color: #181715;
   font-family: 'Newsreader', Georgia, serif;
+  overflow-x: hidden;
 }
 
+/* Transition d'arrivée : le journal émerge du noir et vient se poser devant le lecteur */
 .sheet {
+  box-sizing: border-box;
   max-width: 860px;
   margin: 0 auto;
   background-color: #f3ede2;
   padding: 2.5rem 3rem;
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 25px 70px rgba(0, 0, 0, 0.9);
   border: 1px solid #c9bfae;
+  opacity: 0;
+  transform: translateY(36px) scale(0.96);
+  animation: newspaperArrive 1.15s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+}
+
+@keyframes newspaperArrive {
+  0% {
+    opacity: 0;
+    transform: translateY(42px) scale(0.95);
+    filter: brightness(0.4);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
 }
 
 /* En-tête */
@@ -331,12 +380,44 @@ const articles = [
   padding-bottom: 0;
 }
 
+.news-article.is-clickable {
+  cursor: pointer;
+  padding: 1.25rem;
+  margin: -1.25rem -1.25rem 0.5rem;
+  border: 1px solid transparent;
+  border-bottom-color: #bfb6a6;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.news-article.is-clickable:hover {
+  background-color: rgba(24, 23, 21, 0.04);
+  border-color: #181715;
+}
+
+.news-article.is-clickable:hover .article-title {
+  color: #8b1e1e;
+  text-decoration: underline;
+}
+
 .article-rubrique {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
   font-weight: 600;
   color: #8b1e1e;
   margin-bottom: 0.35rem;
+}
+
+.read-more-tag {
+  background: #181715;
+  color: #f3ede2;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.05em;
 }
 
 .article-title {
@@ -345,6 +426,7 @@ const articles = [
   font-size: 1.7rem;
   line-height: 1.15;
   margin: 0 0 0.5rem;
+  transition: color 0.2s ease;
 }
 
 .article-subtitle {
