@@ -3,6 +3,7 @@ import type * as THREE from 'three'
 import type { CasinoLogEntry, CasinoQuest, CasinoStats } from '~/components/Casino3DDashboard.vue'
 import type { PlayingCard } from '~/utils/casinoCards'
 import type { Hand3DController } from '~/utils/casino3d/hand3d'
+import type { PlayerPokerProfile, PokerAIDecision } from '~/utils/casino3d/pokerAI'
 import type { Casino3DWorld } from '~/utils/casino3d/worldBuilder'
 import type { ScratchCardRound, ScratchTicketConfig } from '~/utils/scratchTickets'
 import {
@@ -12,6 +13,8 @@ import {
   scoreBlackjackHand,
 } from '~/utils/casinoCards'
 import { createFirstPersonHand } from '~/utils/casino3d/hand3d'
+import { classifyPlayerStyle, decidePokerAIAction } from '~/utils/casino3d/pokerAI'
+import { rollSpecialLotDrop, SPECIAL_LOT } from '~/utils/casino3d/specialLots'
 import {
   EUROPEAN_WHEEL_ORDER,
   getPlayingCardTexture,
@@ -46,7 +49,7 @@ type NearbyPrompt =
   | { kind: 'slots'; label: string }
 
 const containerRef = ref<HTMLDivElement | null>(null)
-const hasEntered = ref(false)
+const hasEntered = ref(true)
 const isLocked = ref(false)
 const isDraggingLook = ref(false)
 const focusMode = ref<FocusMode>('explore')
@@ -58,6 +61,8 @@ const showWelcomeDialog = ref(false)
 const nearbyPrompt = ref<NearbyPrompt | null>(null)
 const statusToast = ref<string | null>(null)
 const winBanner = ref<{ title: string; amount: number; big: boolean } | null>(null)
+const hasSpecialLot = ref(false)
+const showSpecialLotModal = ref(false)
 
 // --- HUD Gaming (Zone, Minimap live, Rang, Série, Son, Accès Rapide, Dashboard, Quêtes & Réglages) ---
 const playerHud = ref({ x: 0, z: 19.5, yaw: 0 })
@@ -123,6 +128,22 @@ function recordGameResult(won: boolean, label: string, netOrPayout: number, ques
     if (netOrPayout > casinoStats.value.biggestWin) casinoStats.value.biggestWin = netOrPayout
     if (questId) advanceQuest(questId, 1)
     pushActivityLog(label, netOrPayout)
+
+    // Chance de décrocher le Lot Spécial unique sur les 4 jeux du Grand Salon !
+    const isSalonGame = questId === 'bj_win' || questId === 'rl_win' || questId === 'pk_win' || questId === 'slot_win'
+    if (isSalonGame && !hasSpecialLot.value) {
+      const drop = rollSpecialLotDrop(hasSpecialLot.value, netOrPayout)
+      if (drop) {
+        hasSpecialLot.value = true
+        updateCoins(drop.bonusCoins)
+        pushActivityLog(`🏆 ${drop.name}`, drop.bonusCoins)
+        setTimeout(() => {
+          playWinFanfare(drop.bonusCoins)
+          spawnWinBurst3D?.(drop.bonusCoins)
+          showSpecialLotModal.value = true
+        }, 700)
+      }
+    }
   }
   else {
     winStreak.value = 0
@@ -217,7 +238,7 @@ const RL_EVEN = [
   { key: 'high', label: '19–36', cls: '' },
 ]
 
-// --- Poker 3D (avec avancement physique de jetons 3D) ---
+// --- Poker 3D (IA adaptative Monte-Carlo + bluff + jetons 3D) ---
 const pkBlind = ref(10)
 const pkStreet = ref<'idle' | 'preflop' | 'flop' | 'turn' | 'river' | 'showdown'>('idle')
 const pkDeck = ref<PlayingCard[]>([])
@@ -225,7 +246,23 @@ const pkPlayer = ref<PlayingCard[]>([])
 const pkDealer = ref<PlayingCard[]>([])
 const pkBoard = ref<PlayingCard[]>([])
 const pkPot = ref(0)
-const pkMessage = ref('Avance tes jetons pour lancer la main.')
+const pkMessage = ref('Avance tes jetons pour affronter le Croupier IA.')
+
+const pkProfile = ref<PlayerPokerProfile>({
+  handsPlayed: 0,
+  playerRaises: 0,
+  playerChecks: 0,
+  playerFolds: 0,
+  showdownBluffsCaught: 0,
+})
+const pkStyleLabel = computed(() => classifyPlayerStyle(pkProfile.value))
+const pkAiThinking = ref(false)
+const pkAiPendingRaise = ref(0)
+const pkAiTaunt = ref('Assieds-toi… je vais vite cerner ton style de jeu.')
+const pkAiLastDecision = ref<PokerAIDecision | null>(null)
+const pkAiRevealSummary = ref<string | null>(null)
+const pkHandPlayerRaised = ref(false)
+let pkAiTimer: ReturnType<typeof setTimeout> | null = null
 
 // --- Machine à sous 777 3D ---
 const slotBet = ref(10)
@@ -308,7 +345,7 @@ let requestLockFn: (() => void) | null = null
 let exitLockFn: (() => void) | null = null
 let syncBjCards3D: (() => void) | null = null
 let syncPokerCards3D: (() => void) | null = null
-let slidePokerChip3D: ((amount: number) => void) | null = null
+let slidePokerChip3D: ((amount: number, fromAi?: boolean) => void) | null = null
 let triggerRouletteSpin3D: ((winIdx: number) => void) | null = null
 let updateRouletteTv3D: ((history: number[], text?: string) => void) | null = null
 let triggerSlotSpin3D: ((targets: [number, number, number], isWin: boolean) => void) | null = null
@@ -521,14 +558,16 @@ function rlSpin() {
   }, 3400)
 }
 
-// ==================== POKER 3D (AVEC JETONS QUI GLISSENT) ====================
+// ==================== POKER 3D (IA ADAPTATIVE MONTE-CARLO + BLUFF) ====================
 function pkStart() {
-  if (coins.value < pkBlind.value) return
+  if (coins.value < pkBlind.value || pkAiThinking.value) return
+  if (pkAiTimer) clearTimeout(pkAiTimer)
   updateCoins(-pkBlind.value)
   playChipSound()
   playCardSound()
   triggerHandPose?.('push', 320)
-  slidePokerChip3D?.(pkBlind.value)
+  slidePokerChip3D?.(pkBlind.value, false)
+  slidePokerChip3D?.(pkBlind.value, true)
 
   pkDeck.value = createShuffledDeck(1)
   pkPlayer.value = [pkDeck.value.pop()!, pkDeck.value.pop()!]
@@ -539,78 +578,194 @@ function pkStart() {
   pkBoard.value = []
   pkPot.value = pkBlind.value * 2
   pkStreet.value = 'preflop'
-  pkMessage.value = `Preflop · Pot ${pkPot.value} C — Avance des jetons ou Parole.`
+  pkAiPendingRaise.value = 0
+  pkAiLastDecision.value = null
+  pkAiRevealSummary.value = null
+  pkHandPlayerRaised.value = false
+  pkAiTaunt.value = pkStyleLabel.value === 'Inconnu'
+    ? 'Voyons voir comment tu joues…'
+    : `Je te connais : profil ${pkStyleLabel.value}. À toi !`
+  pkMessage.value = `Preflop · Pot ${pkPot.value} C — Parole ou avance des jetons.`
   syncPokerCards3D?.()
 }
 
-function pkAdvance(raiseExtra = 0) {
-  if (pkStreet.value === 'idle' || pkStreet.value === 'showdown') return
-  if (raiseExtra > 0) {
-    if (coins.value < raiseExtra) return
-    updateCoins(-raiseExtra)
-    pkPot.value += raiseExtra * 2
-    playChipSound()
-    triggerHandPose?.('push', 320)
-    slidePokerChip3D?.(raiseExtra)
-  }
+function pkStepNextStreet() {
   playCardSound()
-
   if (pkStreet.value === 'preflop') {
     pkBoard.value = [pkDeck.value.pop()!, pkDeck.value.pop()!, pkDeck.value.pop()!]
     pkStreet.value = 'flop'
+    pkMessage.value = `FLOP · Pot ${pkPot.value} C — À toi de jouer.`
+    syncPokerCards3D?.()
   }
   else if (pkStreet.value === 'flop') {
     pkBoard.value.push(pkDeck.value.pop()!)
     pkStreet.value = 'turn'
+    pkMessage.value = `TURN · Pot ${pkPot.value} C — À toi de jouer.`
+    syncPokerCards3D?.()
   }
   else if (pkStreet.value === 'turn') {
     pkBoard.value.push(pkDeck.value.pop()!)
     pkStreet.value = 'river'
+    pkMessage.value = `RIVER · Pot ${pkPot.value} C — Dernier tour de mise !`
+    syncPokerCards3D?.()
   }
   else if (pkStreet.value === 'river') {
     pkDealer.value.forEach(c => (c.hidden = false))
     pkStreet.value = 'showdown'
+    pkProfile.value.handsPlayed += 1
     const pEv = evaluateBestPokerHand([...pkPlayer.value, ...pkBoard.value])
     const dEv = evaluateBestPokerHand([...pkDealer.value, ...pkBoard.value])
+    // Détecte si le joueur avait relancé avec une main faible (bluff repéré par l'IA)
+    if (pkHandPlayerRaised.value && pEv.category <= 1) {
+      pkProfile.value.showdownBluffsCaught += 1
+    }
+
+    const lastDec = pkAiLastDecision.value
+    if (lastDec) {
+      pkAiRevealSummary.value = lastDec.isBluff
+        ? `🎭 BLUFF IA DÉVOILÉ · ${lastDec.debugSummary}`
+        : `🤖 PENSÉE IA · ${lastDec.debugSummary}`
+    }
+
     const cmp = comparePokerEvaluations(pEv, dEv)
     if (cmp > 0) {
       updateCoins(pkPot.value)
       pkMessage.value = `Victoire ! ${pEv.label} bat ${dEv.label} (+${pkPot.value} C) !`
+      pkAiTaunt.value = 'Bien joué… je prends note de ta manière de jouer.'
       recordGameResult(true, `Poker · ${pEv.label}`, pkPot.value, 'pk_win')
       triggerWinWow(pkPot.value, `POKER · ${pEv.label.toUpperCase()} !`)
     }
     else if (cmp < 0) {
       recordGameResult(false, 'Poker Texas Hold\'em', Math.floor(pkPot.value / 2))
-      pkMessage.value = `Le Croupier gagne (${dEv.label} contre ${pEv.label}).`
+      pkMessage.value = `Le Croupier IA gagne (${dEv.label} contre ${pEv.label}).`
+      pkAiTaunt.value = lastDec?.isBluff ? 'Ha ! Mon plan a fonctionné à merveille.' : 'Lu comme un livre ouvert.'
     }
     else {
       const half = Math.floor(pkPot.value / 2)
       updateCoins(half)
       pkMessage.value = `Égalité (${pEv.label}) — pot partagé (+${half} C).`
+      pkAiTaunt.value = 'Égalité parfaite, on partage le pot.'
     }
     syncPokerCards3D?.()
-    return
+  }
+}
+
+function pkAdvance(raiseExtra = 0) {
+  if (pkStreet.value === 'idle' || pkStreet.value === 'showdown' || pkAiThinking.value || pkAiPendingRaise.value > 0) return
+
+  if (raiseExtra > 0) {
+    if (coins.value < raiseExtra) return
+    updateCoins(-raiseExtra)
+    pkPot.value += raiseExtra
+    pkProfile.value.playerRaises += 1
+    pkHandPlayerRaised.value = true
+    playChipSound()
+    triggerHandPose?.('push', 320)
+    slidePokerChip3D?.(raiseExtra, false)
+  }
+  else {
+    pkProfile.value.playerChecks += 1
   }
 
-  pkMessage.value = `${pkStreet.value.toUpperCase()} · Pot ${pkPot.value} C.`
-  syncPokerCards3D?.()
+  pkAiThinking.value = true
+  pkMessage.value = 'Le Croupier IA analyse les probabilités…'
+  const currentStreet = pkStreet.value
+
+  pkAiTimer = setTimeout(() => {
+    pkAiThinking.value = false
+    const decision = decidePokerAIAction({
+      aiHole: pkDealer.value,
+      board: pkBoard.value,
+      pot: pkPot.value,
+      toCall: raiseExtra,
+      blind: pkBlind.value,
+      street: currentStreet,
+      profile: pkProfile.value,
+    })
+    pkAiLastDecision.value = decision
+    pkAiTaunt.value = decision.taunt
+
+    if (decision.action === 'fold') {
+      pkStreet.value = 'showdown'
+      pkProfile.value.handsPlayed += 1
+      pkAiRevealSummary.value = `🏳️ IA COUCHÉE · ${decision.debugSummary}`
+      updateCoins(pkPot.value)
+      pkMessage.value = `Le Croupier IA se couche ! Tu remportes le pot (+${pkPot.value} C) !`
+      recordGameResult(true, 'Poker (IA couchée)', pkPot.value, 'pk_win')
+      triggerWinWow(pkPot.value, 'L\'IA SE COUCHE !')
+      syncPokerCards3D?.()
+      return
+    }
+
+    if (decision.action === 'raise' && decision.raiseAmount > 0) {
+      const aiTotalAdd = raiseExtra + decision.raiseAmount
+      pkPot.value += aiTotalAdd
+      playChipSound()
+      slidePokerChip3D?.(aiTotalAdd, true)
+      pkAiPendingRaise.value = decision.raiseAmount
+      pkMessage.value = `L'IA relance de +${decision.raiseAmount} C ! Suivre ou te coucher ?`
+      syncPokerCards3D?.()
+      return
+    }
+
+    // Check ou Call de l'IA -> on passe à la street suivante
+    if (decision.action === 'call' && raiseExtra > 0) {
+      pkPot.value += raiseExtra
+      playChipSound()
+      slidePokerChip3D?.(raiseExtra, true)
+    }
+    pkStepNextStreet()
+  }, 480)
+}
+
+function pkCallAiRaise() {
+  const amt = pkAiPendingRaise.value
+  if (amt <= 0 || pkAiThinking.value) return
+  if (coins.value < amt) {
+    showToast(`Il te faut ${amt} C pour suivre la relance de l'IA !`)
+    return
+  }
+  updateCoins(-amt)
+  pkPot.value += amt
+  pkAiPendingRaise.value = 0
+  playChipSound()
+  triggerHandPose?.('push', 300)
+  slidePokerChip3D?.(amt, false)
+  pkStepNextStreet()
 }
 
 function pkFold() {
-  if (pkStreet.value === 'idle' || pkStreet.value === 'showdown') return
+  if (pkStreet.value === 'idle' || pkStreet.value === 'showdown' || pkAiThinking.value) return
+  pkProfile.value.handsPlayed += 1
+  pkProfile.value.playerFolds += 1
+  pkAiPendingRaise.value = 0
   pkDealer.value.forEach(c => (c.hidden = false))
   pkStreet.value = 'showdown'
-  pkMessage.value = 'Tu te couches — le Croupier prend le pot.'
+  const lastDec = pkAiLastDecision.value
+  if (lastDec) {
+    pkAiRevealSummary.value = lastDec.isBluff
+      ? `🎭 TU AS MORDU AU BLUFF IA ! (${lastDec.debugSummary})`
+      : `🤖 PENSÉE IA · ${lastDec.debugSummary}`
+  }
+  pkAiTaunt.value = lastDec?.isBluff
+    ? 'Haha ! J\'avais rien du tout, merci pour le pot !'
+    : 'Sage décision… le pot est pour moi.'
+  recordGameResult(false, 'Poker (Couché)', Math.floor(pkPot.value / 2))
+  pkMessage.value = 'Tu te couches — le Croupier IA ramasse le pot.'
   syncPokerCards3D?.()
 }
 
 function pkReset() {
+  if (pkAiTimer) clearTimeout(pkAiTimer)
+  pkAiThinking.value = false
+  pkAiPendingRaise.value = 0
+  pkAiRevealSummary.value = null
   pkPlayer.value = []
   pkDealer.value = []
   pkBoard.value = []
   pkPot.value = 0
   pkStreet.value = 'idle'
-  pkMessage.value = 'Avance tes jetons pour lancer la main.'
+  pkMessage.value = 'Avance tes jetons pour affronter le Croupier IA.'
   syncPokerCards3D?.()
 }
 
@@ -757,8 +912,8 @@ async function initScene() {
   const THREEMod = await import('three')
 
   const scene = new THREEMod.Scene()
-  scene.background = new THREEMod.Color('#18111a')
-  scene.fog = new THREEMod.FogExp2('#1b0f14', 0.015)
+  scene.background = new THREEMod.Color('#0c080d')
+  scene.fog = new THREEMod.FogExp2('#0e090c', 0.028)
 
   const camera = new THREEMod.PerspectiveCamera(
     cameraFov.value,
@@ -775,13 +930,14 @@ async function initScene() {
   camera.rotation.order = 'YXZ'
   scene.add(camera)
 
-  const renderer = new THREEMod.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  // Rendu rétro lo-fi PS1 / Keep Gambling (résolution interne basse + sans antialiasing + pixelated CSS)
+  const renderer = new THREEMod.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' })
+  renderer.setPixelRatio(0.5)
   renderer.setSize(container.clientWidth, container.clientHeight)
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = THREEMod.PCFSoftShadowMap
+  renderer.shadowMap.type = THREEMod.BasicShadowMap
   renderer.toneMapping = THREEMod.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.18
+  renderer.toneMappingExposure = 1.24
   container.appendChild(renderer.domElement)
 
   const world: Casino3DWorld = buildCasino3DWorld(THREEMod, scene, () => doorsOpen.value)
@@ -1030,13 +1186,17 @@ async function initScene() {
   }
   const slidingChips: SlidingChip[] = []
 
-  slidePokerChip3D = (amount: number) => {
+  slidePokerChip3D = (amount: number, fromAi = false) => {
     const count = Math.min(4, Math.max(1, Math.round(amount / 10)))
-    const mat = new THREEMod.MeshStandardMaterial({ color: '#f0c45c', metalness: 0.85, roughness: 0.22 })
+    const mat = new THREEMod.MeshStandardMaterial({
+      color: fromAi ? '#dc2626' : '#f0c45c',
+      metalness: 0.78,
+      roughness: 0.24,
+    })
     for (let i = 0; i < count; i++) {
       const chip = new THREEMod.Mesh(new THREEMod.CylinderGeometry(0.06, 0.06, 0.024, 16), mat)
-      const sx = -0.85 + (Math.random() - 0.5) * 0.14
-      const sz = 0.8 + (Math.random() - 0.5) * 0.14
+      const sx = (fromAi ? 0.88 : -0.85) + (Math.random() - 0.5) * 0.14
+      const sz = (fromAi ? 0.2 : 0.8) + (Math.random() - 0.5) * 0.14
       chip.position.set(sx, 0.02 + i * 0.025, sz)
       world.pokerSlidingChipsGroup.add(chip)
       slidingChips.push({
@@ -1186,8 +1346,7 @@ async function initScene() {
       if (focusMode.value === 'scratching') closeScratchToVitrine()
       else if (focusMode.value !== 'explore') standUpToExplore()
       else {
-        hasEntered.value = false
-        keys.clear()
+        exitLockFn?.()
       }
       return
     }
@@ -1605,6 +1764,19 @@ async function initScene() {
       }
     }
 
+    // Grésillement subtil des néons & tubes fluorescents (ambiance Keep Gambling late-night)
+    for (let i = 0; i < world.flickerLights.length; i++) {
+      const fl = world.flickerLights[i]!
+      const base = i === 0 ? 34 : 32
+      const buzz = Math.sin(tSec * 37 + i * 5) * 1.1 + (Math.sin(tSec * 7.3 + i * 2.7) > 0.94 ? -9 : 0)
+      fl.intensity = Math.max(12, base + buzz)
+    }
+
+    // Secousse adrénaline légère lors d'un gros gain
+    if (winFlashIntensity > 0.15) {
+      camera.rotation.z += (Math.random() - 0.5) * winFlashIntensity * 0.016
+    }
+
     // Pose main 3D
     if (focusMode.value === 'scratching') hand3D.setPose('scratch')
     else if (forcedPose) hand3D.setPose(forcedPose)
@@ -1668,6 +1840,7 @@ onUnmounted(() => {
   if (deltaTimer) clearTimeout(deltaTimer)
   if (toastTimer) clearTimeout(toastTimer)
   if (winBannerTimer) clearTimeout(winBannerTimer)
+  if (pkAiTimer) clearTimeout(pkAiTimer)
   cleanupScene?.()
 })
 </script>
@@ -1675,6 +1848,8 @@ onUnmounted(() => {
 <template>
   <main class="fp-casino" :class="{ 'cursor-grab': isHoveringLever, 'cursor-grabbing': isDraggingLeverUi }">
     <div ref="containerRef" class="webgl-mount" />
+    <!-- Filtre post-traitement Keep Gambling : scanlines CRT, grain analogique & vignette dense -->
+    <div class="retro-fx-overlay" aria-hidden="true" />
     <div
       v-if="hasEntered && focusMode === 'explore' && !showQuickNav"
       class="crosshair"
@@ -1940,23 +2115,40 @@ onUnmounted(() => {
       </div>
     </div>
 
-    <!-- ==================== POKER 3D (AVANCÉE DE JETONS) ==================== -->
-    <div v-if="focusMode === 'poker'" class="table-dock">
+    <!-- ==================== POKER 3D (IA ADAPTATIVE MONTE-CARLO + BLUFF) ==================== -->
+    <div v-if="focusMode === 'poker'" class="table-dock poker-ai-dock">
+      <div class="ai-croupier-bar">
+        <span class="ai-badge">🤖 IA · Profil : <strong>{{ pkStyleLabel }}</strong></span>
+        <span class="ai-taunt" :class="{ thinking: pkAiThinking }">
+          « {{ pkAiThinking ? 'Calcul Monte-Carlo en cours…' : pkAiTaunt }} »
+        </span>
+      </div>
+      <div v-if="pkAiRevealSummary" class="ai-reveal-tag">
+        {{ pkAiRevealSummary }}
+      </div>
+
       <div class="dock-scores">
         <span class="score-pill">Pot : <strong>{{ pkPot }} C</strong></span>
         <span class="dock-msg">{{ pkMessage }}</span>
         <span v-if="pkHandLabel" class="score-pill player">{{ pkHandLabel }}</span>
       </div>
+
       <div class="dock-actions">
         <template v-if="pkStreet === 'idle'">
           <button v-for="b in [10, 20, 50]" :key="b" type="button" class="mini-btn" :class="{ active: pkBlind === b }" @click="pkBlind = b">Ante {{ b }} C</button>
           <button type="button" class="mini-btn primary" :disabled="coins < pkBlind" @click="pkStart">Avancer {{ pkBlind }} C &amp; Distribuer</button>
         </template>
+        <template v-else-if="pkAiPendingRaise > 0">
+          <button type="button" class="mini-btn primary" :disabled="pkAiThinking || coins < pkAiPendingRaise" @click="pkCallAiRaise">
+            Suivre la relance (+{{ pkAiPendingRaise }} C)
+          </button>
+          <button type="button" class="mini-btn" :disabled="pkAiThinking" @click="pkFold">Se coucher</button>
+        </template>
         <template v-else-if="pkStreet !== 'showdown'">
-          <button type="button" class="mini-btn" @click="pkAdvance(0)">Parole / Abattage</button>
-          <button type="button" class="mini-btn primary" :disabled="coins < pkBlind" @click="pkAdvance(pkBlind)">Avancer +{{ pkBlind }} C</button>
-          <button type="button" class="mini-btn" :disabled="coins < pkBlind * 2" @click="pkAdvance(pkBlind * 2)">Avancer +{{ pkBlind * 2 }} C</button>
-          <button type="button" class="mini-btn" @click="pkFold">Se coucher</button>
+          <button type="button" class="mini-btn" :disabled="pkAiThinking" @click="pkAdvance(0)">Parole</button>
+          <button type="button" class="mini-btn primary" :disabled="pkAiThinking || coins < pkBlind" @click="pkAdvance(pkBlind)">Avancer +{{ pkBlind }} C</button>
+          <button type="button" class="mini-btn" :disabled="pkAiThinking || coins < pkBlind * 2" @click="pkAdvance(pkBlind * 2)">Avancer +{{ pkBlind * 2 }} C</button>
+          <button type="button" class="mini-btn" :disabled="pkAiThinking" @click="pkFold">Se coucher</button>
         </template>
         <template v-else>
           <button type="button" class="mini-btn primary" @click="pkReset">Nouvelle main</button>
@@ -2006,6 +2198,7 @@ onUnmounted(() => {
       <span class="coin-dot">C</span>
       <span class="coin-val">{{ formattedCoins }} COINS</span>
 
+      <span v-if="hasSpecialLot" class="special-lot-hud-badge" title="Lot Spécial du Musée obtenu !">🏆 LOT SPÉCIAL</span>
       <span v-if="winStreak >= 2" class="streak-badge">🔥 ×{{ winStreak }}</span>
 
       <Transition name="delta-pop">
@@ -2015,12 +2208,31 @@ onUnmounted(() => {
       </Transition>
     </div>
 
+    <!-- Modal WOW de déblocage du Lot Spécial unique -->
+    <Transition name="win-wow">
+      <div v-if="showSpecialLotModal" class="special-lot-modal-bg" role="dialog" aria-modal="true" @click.self="showSpecialLotModal = false">
+        <div class="special-lot-modal-card">
+          <span class="slm-badge">✨ {{ SPECIAL_LOT.rarityLabel }} ✨</span>
+          <div class="slm-icon">{{ SPECIAL_LOT.icon }}</div>
+          <h2>{{ SPECIAL_LOT.name }}</h2>
+          <p>{{ SPECIAL_LOT.description }}</p>
+          <div class="slm-bonus">BONUS +{{ SPECIAL_LOT.bonusCoins }} COINS</div>
+          <button type="button" class="enter-btn" @click="showSpecialLotModal = false">
+            Récupérer mon Lot Spécial
+          </button>
+        </div>
+      </div>
+    </Transition>
+
     <!-- Dashboard Complet : Missions, Stats, Journal, Réglages & Accessibilité -->
     <Casino3DDashboard
       :open="showDashboard"
       :coins="coins"
       :rank-label="playerRank.label"
       :rank-pct="playerRank.pct"
+      :has-special-lot="hasSpecialLot"
+      :special-lot-name="SPECIAL_LOT.name"
+      :special-lot-desc="SPECIAL_LOT.description"
       :quests="casinoQuests"
       :stats="casinoStats"
       :logs="activityLogs"
@@ -2038,39 +2250,6 @@ onUnmounted(() => {
       @update:show-minimap="showMinimap = $event"
       @update:show-quest-tracker="showQuestTracker = $event"
     />
-
-    <!-- Écran d'entrée / pause Cinématique -->
-    <div v-if="!hasEntered" class="lock-overlay" @click="enterFirstPerson">
-      <div class="lock-card" @click.stop>
-        <span class="lock-badge">GRAND CASINO 3D · EXPÉRIENCE FPS</span>
-        <h1>Le Grand Casino</h1>
-        <p>
-          Explore le <strong>Hall d'Accueil</strong>, le <strong>Kiosque Tabac-Jeux</strong> (sans clopes) chez le tabagiste et le <strong>Grand Salon de Jeux</strong> réaliste !
-        </p>
-
-        <div class="lock-summary">
-          <div><span>Solde</span><strong>{{ formattedCoins }} C</strong></div>
-          <div><span>Rang</span><strong>{{ playerRank.label }}</strong></div>
-          <div><span>Défis</span><strong>{{ casinoQuests.filter(q => q.claimed).length }}/{{ casinoQuests.length }}</strong></div>
-        </div>
-
-        <div class="lock-keys">
-          <span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> Bouger</span>
-          <span><kbd>E</kbd> Interagir</span>
-          <span><kbd>Tab</kbd> Accès rapide</span>
-          <span><kbd>M</kbd> Défis &amp; Réglages</span>
-        </div>
-
-        <div class="lock-actions">
-          <button type="button" class="enter-btn" @click="enterFirstPerson">
-            Entrer dans le Casino 3D
-          </button>
-          <button type="button" class="enter-sub-btn" @click="hasEntered = true; showQuickNav = true">
-            🧭 Choisir un jeu directement
-          </button>
-        </div>
-      </div>
-    </div>
     <!-- Version texte du casino : le terminal ne voit ni le canvas WebGL ni les jeux,
          il lit ce bloc et la copie texte de l'image. Masque a l'ecran par display:none,
          regle que le lecteur CSS du terminal ignore. -->
@@ -2210,6 +2389,29 @@ onUnmounted(() => {
   inset: 0;
   width: 100%;
   height: 100%;
+  filter: contrast(1.16) saturate(1.18) sepia(0.08);
+}
+
+.webgl-mount :deep(canvas) {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.retro-fx-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.14) 0px,
+      rgba(0, 0, 0, 0.14) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(circle at 50% 48%, transparent 50%, rgba(4, 2, 5, 0.68) 100%);
+  mix-blend-mode: multiply;
 }
 
 .crosshair {
@@ -2794,6 +2996,48 @@ onUnmounted(() => {
   gap: 0.4rem;
 }
 
+.ai-croupier-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding: 0.34rem 0.65rem;
+  border-radius: 10px;
+  background: rgba(250, 204, 80, 0.1);
+  border: 1px solid rgba(250, 204, 80, 0.35);
+  font-size: 0.76rem;
+}
+
+.ai-badge {
+  color: #fde68a;
+  white-space: nowrap;
+}
+
+.ai-taunt {
+  flex: 1;
+  text-align: right;
+  font-style: italic;
+  color: #fff6df;
+}
+
+.ai-taunt.thinking {
+  color: #93c5fd;
+}
+
+.ai-reveal-tag {
+  width: 100%;
+  padding: 0.28rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(180, 83, 9, 0.28);
+  border: 1px solid #f59e0b;
+  color: #fef3c7;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
 /* Panel complet Roulette 3D en bas */
 .roulette-dock {
   position: fixed;
@@ -3011,6 +3255,88 @@ onUnmounted(() => {
   font-size: 0.72rem;
   font-weight: 900;
   box-shadow: 0 0 12px rgba(234, 88, 12, 0.55);
+}
+
+.special-lot-hud-badge {
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ca8a04, #f59e0b);
+  border: 1px solid #fef08a;
+  color: #241304;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 14px rgba(250, 204, 80, 0.55);
+}
+
+.special-lot-modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(8, 3, 6, 0.76);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.special-lot-modal-card {
+  width: min(440px, 100%);
+  padding: 2rem 1.75rem;
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(64, 18, 26, 0.98) 0%, rgba(22, 8, 12, 0.99) 100%);
+  border: 2px solid #fde047;
+  box-shadow:
+    0 0 55px rgba(250, 204, 80, 0.55),
+    0 24px 64px rgba(0, 0, 0, 0.85);
+  text-align: center;
+  color: #fff6e0;
+}
+
+.slm-badge {
+  display: inline-block;
+  padding: 0.24rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(250, 204, 80, 0.2);
+  border: 1px solid #fde047;
+  color: #fde68a;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+
+.slm-icon {
+  font-size: 4.2rem;
+  margin: 0.7rem 0 0.35rem;
+  filter: drop-shadow(0 0 22px rgba(250, 204, 80, 0.75));
+}
+
+.special-lot-modal-card h2 {
+  margin: 0 0 0.5rem;
+  font-family: 'Georgia', serif;
+  font-size: 1.55rem;
+  color: #fef08a;
+}
+
+.special-lot-modal-card p {
+  margin: 0 0 1rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: rgba(255, 244, 220, 0.86);
+}
+
+.slm-bonus {
+  display: inline-block;
+  margin-bottom: 1.25rem;
+  padding: 0.38rem 1rem;
+  border-radius: 12px;
+  background: rgba(22, 101, 52, 0.65);
+  border: 1px solid #4ade80;
+  color: #dcfce7;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
 }
 
 .coin-dot {

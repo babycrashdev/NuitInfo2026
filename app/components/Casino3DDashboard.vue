@@ -30,6 +30,9 @@ const props = defineProps<{
   coins: number
   rankLabel: string
   rankPct: number
+  hasSpecialLot: boolean
+  specialLotName: string
+  specialLotDesc: string
   quests: CasinoQuest[]
   stats: CasinoStats
   logs: CasinoLogEntry[]
@@ -117,6 +120,16 @@ const completedCount = computed(() => props.quests.filter(q => q.progress >= q.t
 
         <!-- ONGLET 1 : MISSIONS & DÉFIS -->
         <div v-if="activeTab === 'quests'" class="dash-body">
+          <div class="special-lot-showcase" :class="{ unlocked: hasSpecialLot }">
+            <div class="sl-icon">{{ hasSpecialLot ? '🏆' : '🔒' }}</div>
+            <div class="sl-text">
+              <span class="sl-kicker">{{ hasSpecialLot ? '✨ LOT SPÉCIAL DÉBLOQUÉ !' : 'LOT SPÉCIAL UNIQUE À GAGNER' }}</span>
+              <strong>{{ hasSpecialLot ? specialLotName : 'Un nouvel article ???!!!' }}</strong>
+              <p>{{ hasSpecialLot ? specialLotDesc : 'Remporte des parties aux jeux (Blackjack, Roulette, Poker IA, 777) pour avoir une chance de le décrocher !' }}</p>
+            </div>
+            <span class="sl-status">{{ hasSpecialLot ? 'OBTENU' : 'EN JEU' }}</span>
+          </div>
+
           <div class="quest-list">
             <article
               v-for="q in quests"
@@ -405,6 +418,64 @@ const completedCount = computed(() => props.quests.filter(q => q.progress >= q.t
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
+}
+
+.special-lot-showcase {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem 1.05rem;
+  margin-bottom: 0.95rem;
+  border-radius: 16px;
+  background: rgba(255, 240, 200, 0.05);
+  border: 1.5px dashed rgba(246, 204, 104, 0.45);
+}
+
+.special-lot-showcase.unlocked {
+  background: linear-gradient(135deg, rgba(250, 204, 80, 0.24), rgba(140, 32, 34, 0.32));
+  border-style: solid;
+  border-color: #fde047;
+  box-shadow: 0 0 24px rgba(250, 204, 80, 0.26);
+}
+
+.sl-icon {
+  font-size: 1.9rem;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sl-text {
+  flex: 1;
+}
+
+.sl-kicker {
+  display: block;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #fde68a;
+}
+
+.sl-text p {
+  margin: 0.2rem 0 0;
+  font-size: 0.76rem;
+  color: rgba(255, 244, 220, 0.78);
+}
+
+.sl-status {
+  padding: 0.26rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(250, 204, 80, 0.2);
+  border: 1px solid rgba(250, 204, 80, 0.55);
+  color: #fde68a;
+  font-size: 0.7rem;
+  font-weight: 900;
 }
 
 .quest-card {

@@ -11,6 +11,45 @@ export const ROULETTE_REDS = new Set([
   1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36,
 ])
 
+/**
+ * Ajoute du grain lo-fi, de la patine et du dithering façon Keep Gambling / PS1 indie 3D.
+ */
+function applyRetroGrime(ctx: CanvasRenderingContext2D, w: number, h: number, intensity = 0.14) {
+  const step = Math.max(2, Math.floor(w / 128))
+  for (let y = 0; y < h; y += step) {
+    for (let x = 0; x < w; x += step) {
+      const n = (Math.random() - 0.5) * 2
+      if (Math.abs(n) > 0.35) {
+        ctx.fillStyle = n > 0
+          ? `rgba(255, 244, 214, ${intensity * 0.45})`
+          : `rgba(8, 4, 6, ${intensity * 0.9})`
+        ctx.fillRect(x, y, step, step)
+      }
+    }
+  }
+  // Quelques taches de patine / usure subtiles
+  for (let i = 0; i < 6; i++) {
+    ctx.fillStyle = `rgba(12, 8, 6, ${intensity * 0.55})`
+    ctx.beginPath()
+    ctx.arc(Math.random() * w, Math.random() * h, 10 + Math.random() * 26, 0, Math.PI * 2)
+    ctx.fill()
+  }
+}
+
+function makeRetroTexture(THREEMod: typeof THREE, c: HTMLCanvasElement, repeatX = 1, repeatY = 1): THREE.CanvasTexture {
+  const tex = new THREEMod.CanvasTexture(c)
+  tex.magFilter = THREEMod.NearestFilter
+  tex.minFilter = THREEMod.NearestFilter
+  tex.generateMipmaps = false
+  if (repeatX > 1 || repeatY > 1) {
+    tex.wrapS = THREEMod.RepeatWrapping
+    tex.wrapT = THREEMod.RepeatWrapping
+    tex.repeat.set(repeatX, repeatY)
+  }
+  tex.colorSpace = THREEMod.SRGBColorSpace
+  return tex
+}
+
 export function createCarpetTexture(THREEMod: typeof THREE): THREE.CanvasTexture {
   const c = document.createElement('canvas')
   c.width = 256
@@ -46,12 +85,8 @@ export function createCarpetTexture(THREEMod: typeof THREE): THREE.CanvasTexture
   ctx.arc(128, 128, 7, 0, Math.PI * 2)
   ctx.fill()
 
-  const tex = new THREEMod.CanvasTexture(c)
-  tex.wrapS = THREEMod.RepeatWrapping
-  tex.wrapT = THREEMod.RepeatWrapping
-  tex.repeat.set(16, 16)
-  tex.colorSpace = THREEMod.SRGBColorSpace
-  return tex
+  applyRetroGrime(ctx, 256, 256, 0.22)
+  return makeRetroTexture(THREEMod, c, 16, 16)
 }
 
 export function createMarbleTexture(THREEMod: typeof THREE): THREE.CanvasTexture {
@@ -79,10 +114,10 @@ export function createMarbleTexture(THREEMod: typeof THREE): THREE.CanvasTexture
     ctx.stroke()
   }
 
-  const tex = new THREEMod.CanvasTexture(c)
+  applyRetroGrime(ctx, 256, 256, 0.16)
+  const tex = makeRetroTexture(THREEMod, c)
   tex.wrapS = THREEMod.RepeatWrapping
   tex.wrapT = THREEMod.RepeatWrapping
-  tex.colorSpace = THREEMod.SRGBColorSpace
   return tex
 }
 
@@ -114,9 +149,8 @@ export function createSignTexture(
   ctx.textBaseline = 'middle'
   ctx.fillText(text, c.width / 2, c.height / 2)
 
-  const tex = new THREEMod.CanvasTexture(c)
-  tex.colorSpace = THREEMod.SRGBColorSpace
-  return tex
+  applyRetroGrime(ctx, 512, 512, 0.14)
+  return makeRetroTexture(THREEMod, c)
 }
 
 const cardTextureCache = new Map<string, THREE.CanvasTexture>()
@@ -237,9 +271,8 @@ export function createRouletteWheelTexture(THREEMod: typeof THREE): THREE.Canvas
   ctx.lineWidth = 6
   ctx.stroke()
 
-  const tex = new THREEMod.CanvasTexture(c)
-  tex.colorSpace = THREEMod.SRGBColorSpace
-  return tex
+  applyRetroGrime(ctx, 512, 512, 0.14)
+  return makeRetroTexture(THREEMod, c)
 }
 
 export function createWoodPanelTexture(
@@ -286,11 +319,10 @@ export function createWoodPanelTexture(
   ctx.fillStyle = '#1f0d0b'
   ctx.fillRect(0, 492, 512, 20)
 
-  const tex = new THREEMod.CanvasTexture(c)
+  applyRetroGrime(ctx, 512, 512, 0.22)
+  const tex = makeRetroTexture(THREEMod, c, repeatX, 1)
   tex.wrapS = THREEMod.RepeatWrapping
   tex.wrapT = THREEMod.ClampToEdgeWrapping
-  tex.repeat.set(repeatX, 1)
-  tex.colorSpace = THREEMod.SRGBColorSpace
   return tex
 }
 
@@ -310,12 +342,8 @@ export function createTabacFloorTexture(THREEMod: typeof THREE): THREE.CanvasTex
       ctx.strokeRect(col * s + 2, r * s + 2, s - 4, s - 4)
     }
   }
-  const tex = new THREEMod.CanvasTexture(c)
-  tex.wrapS = THREEMod.RepeatWrapping
-  tex.wrapT = THREEMod.RepeatWrapping
-  tex.repeat.set(7, 7)
-  tex.colorSpace = THREEMod.SRGBColorSpace
-  return tex
+  applyRetroGrime(ctx, 256, 256, 0.24)
+  return makeRetroTexture(THREEMod, c, 7, 7)
 }
 
 export function createFeltTableTexture(
@@ -395,9 +423,8 @@ export function createFeltTableTexture(
     ctx.fillText('GRAND SALON DE JEUX', 256, 338)
   }
 
-  const tex = new THREEMod.CanvasTexture(c)
-  tex.colorSpace = THREEMod.SRGBColorSpace
-  return tex
+  applyRetroGrime(ctx, 512, 512, 0.14)
+  return makeRetroTexture(THREEMod, c)
 }
 
 export function createCofferedCeilingTexture(THREEMod: typeof THREE): THREE.CanvasTexture {
@@ -421,12 +448,8 @@ export function createCofferedCeilingTexture(THREEMod: typeof THREE): THREE.Canv
   ctx.arc(128, 128, 18, 0, Math.PI * 2)
   ctx.stroke()
 
-  const tex = new THREEMod.CanvasTexture(c)
-  tex.wrapS = THREEMod.RepeatWrapping
-  tex.wrapT = THREEMod.RepeatWrapping
-  tex.repeat.set(7, 8)
-  tex.colorSpace = THREEMod.SRGBColorSpace
-  return tex
+  applyRetroGrime(ctx, 256, 256, 0.22)
+  return makeRetroTexture(THREEMod, c, 7, 8)
 }
 
 export function createFacadeStoneTexture(THREEMod: typeof THREE): THREE.CanvasTexture {
@@ -452,12 +475,8 @@ export function createFacadeStoneTexture(THREEMod: typeof THREE): THREE.CanvasTe
       ctx.stroke()
     }
   }
-  const tex = new THREEMod.CanvasTexture(c)
-  tex.wrapS = THREEMod.RepeatWrapping
-  tex.wrapT = THREEMod.RepeatWrapping
-  tex.repeat.set(4, 3)
-  tex.colorSpace = THREEMod.SRGBColorSpace
-  return tex
+  applyRetroGrime(ctx, 256, 256, 0.25)
+  return makeRetroTexture(THREEMod, c, 4, 3)
 }
 
 export function createArtworkTexture(
@@ -535,9 +554,8 @@ export function createArtworkTexture(
     ctx.fillText('MONTE-CARLO', 128, 244)
   }
 
-  const tex = new THREEMod.CanvasTexture(c)
-  tex.colorSpace = THREEMod.SRGBColorSpace
-  return tex
+  applyRetroGrime(ctx, 512, 512, 0.14)
+  return makeRetroTexture(THREEMod, c)
 }
 
 export function createSlotReelStripTexture(
@@ -565,9 +583,9 @@ export function createSlotReelStripTexture(
     ctx.fillText(glyph, 128, y + 66)
   })
 
-  const tex = new THREEMod.CanvasTexture(c)
+  applyRetroGrime(ctx, 256, 256, 0.16)
+  const tex = makeRetroTexture(THREEMod, c)
   tex.wrapS = THREEMod.RepeatWrapping
   tex.wrapT = THREEMod.RepeatWrapping
-  tex.colorSpace = THREEMod.SRGBColorSpace
   return tex
 }
