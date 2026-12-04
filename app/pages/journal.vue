@@ -5,11 +5,12 @@ const articles = [
   {
     slug: 'casino-ultra-riches',
     link: '/defis/casino',
+    iframeSrc: '/defis/casino',
     rubrique: 'FINANCE & DÉMESURE · CARNET #01',
     title: 'Le « Grand Casino Élysée-Orbite » : la roulette des milliardaires',
     subtitle: 'Fondé par les grandes fortunes actuelles, ce cercle fermé mise désormais les ressources mondiales sur un coup de dés.',
-    imageTag: 'CROQUIS #01 · CLIQUER POUR EXPLORER',
-    imageCaption: 'FIG. 1 — Plan de la table de jeu centrale où les Jetons Souverains remplacent les devises nationales.',
+    imageTag: 'APERÇU EN DIRECT · TERMINAL DU CASINO',
+    imageCaption: 'FIG. 1 — Interface interactive du casino réservé aux 0,001 % les plus riches.',
     body: 'Las Vegas et Monaco ne suffisaient plus à tromper leur ennui. D’après les feuillets saisis sur le sujet, les milliardaires de notre époque auraient bâti un sanctuaire du jeu réservé aux 0,001 % les plus riches. À l’intérieur, on ne mise plus de simples millions, mais des concessions d’eau potable, des brevets médicaux ou des fuseaux horaires entiers. Le témoin affirme que 94 % de l’économie mondiale y change de main chaque vendredi soir.'
   },
   {
@@ -122,16 +123,28 @@ const openArticle = (link?: string) => {
         >
           <div class="article-rubrique">
             <span>{{ art.rubrique }}</span>
-            <span v-if="art.link" class="read-more-tag">CONSULTER LE DOSSIER →</span>
+            <span v-if="art.link" class="read-more-tag">OUVRIR EN PLEIN ÉCRAN →</span>
           </div>
           <h3 class="article-title">{{ art.title }}</h3>
           <p class="article-subtitle">{{ art.subtitle }}</p>
 
-          <div class="article-content">
+          <div class="article-content" :class="{ 'has-iframe': Boolean(art.iframeSrc) }">
             <p class="article-body">{{ art.body }}</p>
 
-            <!-- Placeholder Illustration -->
-            <figure class="photo-box small">
+            <!-- Iframe pour le Casino ou Placeholder Illustration -->
+            <figure v-if="art.iframeSrc" class="photo-box iframe-box" @click.stop>
+              <div class="iframe-wrapper">
+                <iframe
+                  :src="art.iframeSrc"
+                  :title="art.title"
+                  class="article-iframe"
+                  loading="lazy"
+                ></iframe>
+              </div>
+              <figcaption>{{ art.imageCaption }}</figcaption>
+            </figure>
+
+            <figure v-else class="photo-box small">
               <div class="photo-placeholder">
                 <span class="photo-stamp">{{ art.imageTag }}</span>
                 <p>[ Emplacement illustration / croquis du carnet ]</p>
@@ -150,7 +163,7 @@ const openArticle = (link?: string) => {
   </div>
 </template>
 
-<!-- Style global pour supprimer tout contour/marge blanche autour de la page -->
+<!-- Réactivation du scroll vertical et suppression des marges blanches -->
 <style>
 html,
 body,
@@ -177,7 +190,6 @@ body,
   padding: 2.5rem 1rem 4rem;
   color: #181715;
   font-family: 'Newsreader', Georgia, serif;
-  overflow-x: hidden;
 }
 
 /* Transition d'arrivée : le journal émerge du noir et vient se poser devant le lecteur */
@@ -350,6 +362,22 @@ body,
   margin-top: 0.4rem;
 }
 
+/* Iframe intégrée pour le casino */
+.iframe-wrapper {
+  width: 100%;
+  height: 360px;
+  border: 1px solid #181715;
+  background-color: #09090b;
+  overflow: hidden;
+}
+
+.article-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}
+
 /* Séparateur de section */
 .section-divider {
   border-top: 2px solid #181715;
@@ -443,6 +471,11 @@ body,
   align-items: start;
 }
 
+/* Quand l'article contient l'iframe, on la passe en pleine largeur sous le texte pour qu'elle soit bien jouable */
+.article-content.has-iframe {
+  grid-template-columns: 1fr;
+}
+
 .article-body {
   font-size: 1.02rem;
   line-height: 1.65;
@@ -469,6 +502,10 @@ body,
   .intro-columns,
   .article-content {
     grid-template-columns: 1fr;
+  }
+
+  .iframe-wrapper {
+    height: 280px;
   }
 }
 </style>
